@@ -178,7 +178,7 @@ try {
       const files = {}, said = [];
       for (const [shape, bytes] of Object.entries(await take(browser, name))) {
         const old = now[name]?.[shape], had = old && existsSync(join(FOLDER, old)) ? readFileSync(join(FOLDER, old)) : null;
-        const share = had ? await differ(had, bytes) : 1;
+        const share = had ? await differ(had, bytes, html && 0) : 1 /* what is drawn here never changes by itself */;
         if (share > 0) said.push(`${shape} ${(share * 100).toFixed(1)}%`);
         files[shape] = old;
         if (!share) continue;

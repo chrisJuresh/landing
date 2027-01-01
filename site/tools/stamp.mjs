@@ -5,6 +5,6 @@ import { deliver } from "../lib/deliver.mjs";
 const [, , from, to, id, second, width, w, h] = process.argv;
 const master = Buffer.from(process.env.LANDING_KEY, "base64");
 const began = performance.now();
-const made = await deliver(readFileSync(from), { master, id, second: +second, width: +width, seed: null, ...(w && { full: { w: +w, h: +h } }) });
+const made = await deliver({ data: readFileSync(from) }, { master, id, second: +second, width: +width, seed: null, ...(w && { full: { w: +w, h: +h } }) });
 writeFileSync(to, made.bytes);
 console.log(JSON.stringify({ width: made.width, height: made.height, kB: Math.round(made.bytes.length / 1000), ms: Math.round(performance.now() - began) }));

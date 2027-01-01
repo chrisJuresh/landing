@@ -1,8 +1,8 @@
-import { body, greet } from "../lib/from.mjs";
-import { several, SHAPES } from "../lib/choose.mjs";
-import { masterKey } from "../lib/keys.mjs";
-import { moments, STORE } from "../lib/photos.mjs";
-import { begin } from "../lib/view.mjs";
+import { body, greet } from "./from.mjs";
+import { several, SHAPES } from "./choose.mjs";
+import { masterKey } from "./keys.mjs";
+import { moments, STORE } from "./photos.mjs";
+import { begin } from "./view.mjs";
 
 export const MOST = 6;
 

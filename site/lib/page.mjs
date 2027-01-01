@@ -31,7 +31,7 @@ export const tall = (sites, line) => listed(sites).reduce((sum, name) => sum + (
 const preview = (photo, from) => ({ name, file }, n) => `<img class="preview" id="p${n}" data-site="${address(name)}" srcset="${widths(file).map(([name, w]) => `${from}/${name} ${w}w`).join(", ")}" sizes="min(100vw, ${Math.round((100 * photo.w) / photo.h)}vh)" alt="" loading="lazy" decoding="sync">`;
 const swap = ({ name }, n) => {
   const when = (state) => `main:has(a[href="${address(name)}"]:${state}) #p${n} { display: block; visibility: visible; z-index: 1; transition-delay: 0s; }`;
-  return `@media (hover: hover) { ${when("hover")} }\n${when("focus-visible")}`;
+  return `@media (hover: hover) { html:not(.finger) ${when("hover")} }\n${when("focus-visible")}`;
 };
 
 export const page = ({ photo, sites, previews = {}, from, view, seed, nonce, store }) => {
@@ -68,8 +68,9 @@ a { display: block; width: max-content; margin-left: auto; color: inherit; text-
 li:has(.demo) { padding: ${ROOM}em 0; line-height: ${PAIR}; }
 ${Object.entries(FIT).map(([name, fit]) => `.demo.${name} { font-size: ${fit}em; }`).join(" ")}
 a:not(.path) span:last-child, .path span:first-child { opacity: .68; transition: opacity .2s; }
-a[href]:hover, a:focus-visible, a[aria-current] { color: var(--accent); }
-a[href]:hover span, a:focus-visible span, a[aria-current] span { opacity: 1 !important; }
+/* Only a mouse hovers: after a finger the browser goes on saying so of the last name it touched, whatever is showing. */
+html:not(.finger) a[href]:hover, a:focus-visible, a[aria-current] { color: var(--accent); }
+html:not(.finger) a[href]:hover span, a:focus-visible span, a[aria-current] span { opacity: 1 !important; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* One stays a moment after it is left, so that the photograph does not flash up between two names. */
 .preview { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: visibility 0s .12s; }
