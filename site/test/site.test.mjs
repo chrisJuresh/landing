@@ -159,3 +159,13 @@ test("the height of the list counts a demo with its site, and not again", () => 
   assert.equal(Number(tall(["cs2", "films"], 1.5)), 3);
   assert.ok(Math.abs(tall(["demo.films", "films"], 1.5) - (0.44 + 1.16 * 1.6897)) < 0.001);
 });
+
+test("everybody gets the previews, also those who come while they are being asked for, and the last ones stay if there is no answer", async (t) => {
+  const { previews } = await import("../lib/photos.mjs"), list = { cs2: { "3x2": "a.webp" } };
+  const asked = t.mock.method(globalThis, "fetch", () => new Promise((done) => setTimeout(() => done(Response.json(list)), 20)));
+  assert.deepEqual(await Promise.all([previews(0), previews(1), previews(2)]), [list, list, list]);
+  assert.equal(asked.mock.callCount(), 1);
+  asked.mock.mockImplementation(() => Promise.reject(new Error("away")));
+  assert.deepEqual(await previews(3_600_000), list);
+  assert.equal(asked.mock.callCount(), 2);
+});
