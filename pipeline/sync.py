@@ -1,12 +1,12 @@
-"""Keeps the site showing what the photos app shows, with nobody's help. Windows runs it every hour.
+"""Keeps the site showing what the photos app shows, with nobody's help. `photolib.publish` there ends by running it.
 
     private/venv/Scripts/python.exe pipeline/sync.py            # do what there is to do
     private/venv/Scripts/python.exe pipeline/sync.py --local    # the same, without publishing it
 
 A photograph appears here once it is in the gallery, has been published to the hosted site, and has
-come through every look in `gate`. One taken out of the gallery is taken off here. An hour with
+come through every look in `gate`. One taken out of the gallery is taken off here. A time with
 nothing new costs a few seconds. The disk with the originals is never woken for this: what needs it
-waits for an hour in which it is awake, as it is whenever photographs are added.
+waits for a time when it is awake, as it is whenever photographs are added.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import library
 SAID = library.PRIVATE / "sync.json"
 QUIET = 0x08000000  # no console window
 ROOM = 2.2e9  # bytes of the graphics card that have to be free
-HALF, HOURS = 0.5, 6
+HALF, TIMES = 0.5, 3
 
 
 def say(*words) -> None:
@@ -81,7 +81,7 @@ def unfinished() -> str:
 
 
 def look(photos: list[library.Photo], awake: bool) -> None:
-    """Every look there is still to take, as far as the graphics card and the disk allow."""
+    """Every look there is still to take, as far as the disk allows."""
     import torch
 
     import gate
@@ -89,25 +89,60 @@ def look(photos: list[library.Photo], awake: bool) -> None:
     conn = gate.database()
     if not gate.unseen(conn, photos):
         return
-    if torch.cuda.mem_get_info()[0] < ROOM:
-        return say("the graphics card has no room, so nothing new is looked at this time")
-    try:
+
+    def every() -> None:
         for n, stage in enumerate(gate.STAGES):
             if stage == "tiles" and not awake:
                 return
             so_far = gate.passed(conn, gate.STAGES[:n]) if n else None
             gate.run(stage, [p for p in photos if so_far is None or p.sha in so_far], conn)
-    except torch.OutOfMemoryError:
-        conn.commit()
-        say("the graphics card ran out of room; the rest is for next time")
+
+    if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > ROOM:
+        try:
+            return every()
+        except torch.OutOfMemoryError:
+            conn.commit()
+    say("the graphics card is busy, so the processor looks at what is new, which takes longer")
+    gate.on("cpu")
+    every()
 
 
-def main() -> None:
+def prove() -> None:
+    """Commits to the originals that are new here, in the repository, which is what dates them."""
+    import build
+
+    def run(*words, cwd=None) -> str:
+        done = subprocess.run(words, cwd=cwd or library.HERE, capture_output=True, text=True, encoding="utf8", errors="replace", creationflags=QUIET, timeout=300)
+        if done.returncode:
+            raise RuntimeError(f"{' '.join(map(str, words[:4]))}: {(done.stdout + done.stderr).strip()[-600:]}")
+        return done.stdout
+
+    run("git", "fetch", "-q", "origin", "main")
+    new = build.proven() - set(run("git", "show", "origin/main:commitments.txt").split())
+    if not new:
+        return
+    branch = f"commitments-{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    tree = library.HERE / ".claude/worktrees" / branch
+    run("git", "worktree", "add", "-q", tree, "-b", branch, "origin/main")
+    try:
+        build._write(tree / "commitments.txt", "\n".join(sorted(build.proven())) + "\n")
+        run("git", "add", "commitments.txt", cwd=tree)
+        run("git", "commit", "-qm", f"Commit to {len(new)} more originals", cwd=tree)
+        run(sys.executable, tree / ".claude/scripts/land.py", cwd=tree)
+        say("committed to", len(new), "more originals")
+    finally:
+        run("git", "worktree", "remove", "--force", tree)  # made above, and holds nothing that is not in `private`
+        run("git", "branch", "-D", branch)
+
+
+def main() -> bool | None:
+    """False if another is at it."""
     held = open(library.PRIVATE / "sync.lock", "w")
     try:
         msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
     except OSError:
-        return say("another sync is running")
+        say("another sync is running")
+        return False
     if "--local" not in sys.argv and (left := unfinished()):
         return say("not committed, so nothing is published until it is:", ", ".join(line[3:] for line in left.splitlines()))
     before = json.loads(SAID.read_text()) if SAID.exists() else {}
@@ -126,14 +161,14 @@ def main() -> None:
     shown, low = [p for p in photos if p.sha in through], 0
     if len(shown) < HALF * before.get("shown", 0):
         # A check that was changed and has yet to look again, or a catalogue half rebuilt: what was shown stays, less
-        # what the app has taken out. If nothing is left to look at and it is still so after some hours, it is true.
+        # what the app has taken out. If nothing is left to look at and it is still so after a few times, it is true.
         low = 0 if unseen else before.get("low", 0) + 1
-        if low < HOURS:
+        if low < TIMES:
             say("only", len(shown), "came through where there were", before["shown"], "so those stay for now")
             shown = [p for p in photos if p.sha in build.held()]
     made, dropped = build.build(shown, make=awake)
     there = build.held()
-    owed = unseen + sum(p.sha not in there for p in shown) + low * (low < HOURS)
+    owed = unseen + sum(p.sha not in there for p in shown) + low * (low < TIMES)
     say(len(photos), "in the gallery,", len(shown), "shown;", made, "made,", dropped, "dropped,", owed, "still to do")
 
     names = hashlib.sha256("".join(sorted(p.name for p in (build.STORE / "s").iterdir())).encode()).hexdigest()
@@ -144,14 +179,13 @@ def main() -> None:
         deploy("store")
     if now["site"] != before.get("site"):
         deploy("site")
-    count = before.get("shown", 0) if low and low < HOURS else len(shown)
+    count = before.get("shown", 0) if low and low < TIMES else len(shown)
     SAID.write_text(json.dumps({"asked": asked, "shown": count, "low": low, "owed": owed, **now}))
 
 
 if __name__ == "__main__":
-    if sys.stdout is None:  # started by Windows, with no console
-        log = library.PRIVATE / "sync.log"
-        if log.exists() and log.stat().st_size > 2_000_000:
-            log.replace(log.with_suffix(".old.log"))
-        sys.stdout = sys.stderr = open(log, "a", encoding="utf8", buffering=1)
-    main()
+    if main() is not False and "--local" not in sys.argv:
+        try:
+            prove()  # after every time, so that what one could not do the next one does
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as e:
+            say("the new commitments are not in the repository yet:", e)

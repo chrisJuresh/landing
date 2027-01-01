@@ -22,7 +22,8 @@ import library
 import trace
 
 STORE, LIST = library.HERE / "store", library.HERE / "site/data/photos.json"
-PROOF, MADE = library.HERE / "commitments.txt", library.PRIVATE / "made.json"
+PROOF, MADE = library.PRIVATE / "commitments.txt", library.PRIVATE / "made.json"
+PUBLISHED = library.HERE / "commitments.txt"  # the same as last committed, which `sync.prove` sees to
 GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 WORKERS = 3  # threads: the models are then in memory once, where each process of its own took 5 GB
 
@@ -34,6 +35,11 @@ def name(sha: str, key: bytes) -> str:
 def commitment(sha: str, key: bytes) -> str:
     """The hash of a secret salt and the original's own hash: published now, opened only to prove a date."""
     return hashlib.sha256(trace.derive(key, "salt", sha) + bytes.fromhex(sha)).hexdigest()
+
+
+def proven() -> set[str]:
+    """Every commitment made so far."""
+    return {line for path in (PUBLISHED, PROOF) if path.exists() for line in path.read_text().split()}
 
 
 def one(photo: library.Photo) -> dict | None:
@@ -93,8 +99,7 @@ def build(photos: list[library.Photo], *, make: bool = True) -> tuple[int, int]:
     moments = {moment: n for n, moment in enumerate(dict.fromkeys(p.moment for p in photos))}
     _write(LIST, json.dumps([{k: v for k, v in made[p.sha].items() if k != "scheme"} | {"moment": moments[p.moment], "score": round(p.score, 3)} for p in photos if "field" in made.get(p.sha, {})], separators=(",", ":")))
     # Never taken out of the list: that one was here is still true after it is gone.
-    said = set(PROOF.read_text().split()) if PROOF.exists() else set()
-    _write(PROOF, "\n".join(sorted(said | {commitment(sha, key) for sha in made})) + "\n")
+    _write(PROOF, "\n".join(sorted(proven() | {commitment(sha, key) for sha in made})) + "\n")
     return done, dropped
 
 
