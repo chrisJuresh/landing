@@ -41,13 +41,14 @@ export function lattice(master, id, w, h, second) {
       const v = STRENGTH.site * (site[i] & 1 ? 1 : -1) + STRENGTH.load * ((load[i] & 1) ^ flip ? 1 : -1);
       out[i] = Math.round(128 + 100 * v);
     }
-  return { nx, ny, points: out };
+  return { nx, ny, cw, ch, points: out };
 }
 
 // Adds the patterns to raw RGB in place. Smooth areas get about one level in 255; busy ones, where
 // the eye cannot see it, get more.
 export async function mark(rgb, w, h, points) {
-  const [cw, ch] = canonical(w, h);
+  // Of the whole photograph, not of this copy of it, whose own shape is rounded.
+  const { cw, ch } = points;
   // The lattice runs past the edge by a part of a step: enlarge it whole, then cut it to size.
   const pw = Math.round((points.nx * STEP * w) / cw), ph = Math.round((points.ny * STEP * h) / ch);
   const loud = busy(rgb, w, h, points, pw, ph);

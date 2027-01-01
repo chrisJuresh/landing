@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { choose, odds } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
-import { lattice } from "../lib/mark.mjs";
+import { lattice, mark } from "../lib/mark.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
 
@@ -44,6 +44,13 @@ test("two loads differ in their pattern and one load does not", () => {
   assert.deepEqual(at(5), at(5));
   const other = at(6);
   assert.ok(at(5).reduce((n, v, i) => n + (v !== other[i]), 0) > 1000);
+});
+
+test("a copy can be marked at any width", async () => {
+  for (const [fw, fh] of [[2560, 1920], [2560, 1440], [1920, 2560], [2560, 1707]]) {
+    const points = lattice(master, id, fw, fh, 5);
+    for (let w = 320; w < 900; w += 11) { const h = Math.round((fh * w) / fw); await mark(Buffer.alloc(w * h * 3, 120), w, h, points); }
+  }
 });
 
 test("a view comes back as it went, and not when changed, forged or old", () => {
