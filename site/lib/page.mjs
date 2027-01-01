@@ -1,6 +1,7 @@
 import { plan, TILE } from "./shuffle.mjs";
 import { client } from "./client.mjs";
 import { fitting, widths } from "./previews.mjs";
+import { swipe } from "./swipe.mjs";
 
 const HOST = "chrisj.uk";
 // "cs2" is cs2.chrisj.uk, and "/portfolio" is chrisj.uk/portfolio.
@@ -16,6 +17,8 @@ const demoOf = (name) => `demo.${name}`;
 const demo = (name, sites) => !FIT[name] ? "" : `<div class="demo ${name}">${sites.includes(demoOf(name)) ? link(demoOf(name))
   : `<a role="link" aria-disabled="true" title="Not there yet"><span>${demoOf(name)}</span><span>.${HOST}</span></a>`}</div>`;
 const listed = (sites) => sites.filter((name) => !Object.keys(FIT).some((of) => name === demoOf(of) && sites.includes(of)));
+// The names from the top down, each demo after its site.
+const down = (sites) => listed(sites).flatMap((name) => FIT[name] && sites.includes(demoOf(name)) ? [name, demoOf(name)] : [name]);
 const list = (sites) => listed(sites).map((name) => `<li>${link(name)}${demo(name, sites)}</li>`).join("\n");
 // How tall the list is in its own type, where a line of it is `line` tall: nobody should have to scroll, so the type and
 // the photograph are made to fit what there is. One with a demo is PAIR for each line, and ROOM above and below the two.
@@ -23,15 +26,16 @@ const ROOM = 0.22, PAIR = 1.16;
 export const tall = (sites, line) => listed(sites).reduce((sum, name) => sum + (FIT[name] ? 2 * ROOM + PAIR * (1 + FIT[name]) : line), 0).toFixed(3);
 
 // While a website is pointed at, its preview takes the photograph's place. They are fetched once the list is pointed at.
+// With a finger it is the photograph that is swiped to them: ./swipe.mjs.
 // `sizes` is at most what the frame's own width comes to, in what may be written there.
-const preview = (photo, from) => ({ file }, n) => `<img class="preview" id="p${n}" srcset="${widths(file).map(([name, w]) => `${from}/${name} ${w}w`).join(", ")}" sizes="min(100vw, ${Math.round((100 * photo.w) / photo.h)}vh)" alt="" loading="lazy" decoding="sync">`;
+const preview = (photo, from) => ({ name, file }, n) => `<img class="preview" id="p${n}" data-site="${address(name)}" srcset="${widths(file).map(([name, w]) => `${from}/${name} ${w}w`).join(", ")}" sizes="min(100vw, ${Math.round((100 * photo.w) / photo.h)}vh)" alt="" loading="lazy" decoding="sync">`;
 const swap = ({ name }, n) => {
   const when = (state) => `main:has(a[href="${address(name)}"]:${state}) #p${n} { display: block; visibility: visible; z-index: 1; transition-delay: 0s; }`;
   return `@media (hover: hover) { ${when("hover")} }\n${when("focus-visible")}`;
 };
 
 export const page = ({ photo, sites, previews = {}, from, view, seed, nonce, store }) => {
-  const shown = sites.map((name) => ({ name, file: fitting(previews[name], photo) })).filter(({ file }) => file);
+  const shown = down(sites).map((name) => ({ name, file: fitting(previews[name], photo) })).filter(({ file }) => file);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -53,6 +57,7 @@ main { display: grid; grid-template-columns: var(--names) auto; column-gap: calc
 .frame { position: relative; overflow: hidden; aspect-ratio: var(--ratio); background: color-mix(in oklab, var(--field) 88%, var(--ink));
   width: min(100vw - var(--edge) * 3.5 - var(--names), (100svh - var(--edge) * 2) * var(--ratio)); }
 .frame, .frame * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+.frame { touch-action: pan-y pinch-zoom; }
 #photo { display: block; opacity: 0; transition: opacity .7s cubic-bezier(.2, .6, .2, 1); }
 #photo.in { opacity: 1; }
 #photo.away { visibility: hidden; }
@@ -65,8 +70,8 @@ ${Object.entries(FIT).map(([name, fit]) => `.demo.${name} { font-size: ${fit}em;
 a:not(.path) span:last-child, .path span:first-child { opacity: .68; transition: opacity .2s; }
 a[aria-disabled] { color: color-mix(in oklab, var(--ink) 36%, var(--field)); cursor: default; }
 a[aria-disabled] span { opacity: 1 !important; }
-a[href]:hover, a:focus-visible { color: var(--accent); }
-a[href]:hover span, a:focus-visible span { opacity: 1 !important; }
+a[href]:hover, a:focus-visible, a[aria-current] { color: var(--accent); }
+a[href]:hover span, a:focus-visible span, a[aria-current] span { opacity: 1 !important; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* One stays a moment after it is left, so that the photograph does not flash up between two names. */
 .preview { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: visibility 0s .12s; }
@@ -92,6 +97,7 @@ ${view ? `<div class="frame" role="img" aria-label="A photograph by Chris Juresh
 ${view ? `<script nonce="${nonce}">
 const plan = ${plan}, TILE = ${TILE};
 (${client})(${JSON.stringify({ view, seed: seed.toString("base64"), other: `${store}/t.gif`, most: [photo.w, photo.h] })});
+(${swipe})();
 </script>
 <noscript>The photograph needs JavaScript.</noscript>` : ""}
 </body>

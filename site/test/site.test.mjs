@@ -6,7 +6,7 @@ import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
-import { page, tall } from "../lib/page.mjs";
+import { address, page, tall } from "../lib/page.mjs";
 import { differ, fitting } from "../lib/previews.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { greet } from "../lib/from.mjs";
@@ -97,11 +97,19 @@ test("a preview takes the photograph's place for its own site, and one with none
   const colours = { field: "#000", ink: "#fff", accent: "#f00" }, previews = { "/portfolio": { "3x2": "a.3x2.1.webp" }, which: { "3x2": "w.3x2.1.webp", "3x4": "u.3x4.1.webp" } };
   const html = page({ photo: { ...colours, w: 3, h: 4 }, sites: ["/portfolio", "new", "which"], previews, from: "https://p.example", view: "v", seed: randomBytes(32), store: "https://store.example" });
   const frame = html.match(/<div class="frame".*<\/div>/)[0];
-  assert.deepEqual([...frame.matchAll(/id="(p\d)" srcset="([^"]+)"/g)].map((m) => m.slice(1)),
+  assert.deepEqual([...frame.matchAll(/id="(p\d)" data-site="[^"]+" srcset="([^"]+)"/g)].map((m) => m.slice(1)),
     [["p0", "https://p.example/a.3x2.1.s.webp 2100w, https://p.example/a.3x2.1.webp 3150w"], ["p1", "https://p.example/u.3x4.1.s.webp 1050w, https://p.example/u.3x4.1.webp 1575w"]]);
   assert.match(html, /a\[href="https:\/\/which\.chrisj\.uk\/"\]:hover\) #p1 /);
   assert.doesNotMatch(html, /new\.chrisj\.uk\/"\]/);
   assert.equal(html.match(/<li>/g).length, 3);
+});
+
+test("swiping goes through the websites as they are listed, each demo after its site", () => {
+  const sites = ["/portfolio", "cs2", "demo.films", "films", "which"], previews = Object.fromEntries(sites.map((name) => [name, { "3x2": "a.3x2.1.webp" }]));
+  const html = page({ photo: { field: "#000", ink: "#fff", accent: "#f00", w: 3, h: 2 }, sites, previews, from: "", view: "v", seed: randomBytes(32), store: "" });
+  const order = [...html.matchAll(/data-site="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["/portfolio", "cs2", "films", "demo.films", "which"].map(address));
+  assert.deepEqual(order, [...html.match(/<nav.*<\/nav>/s)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
 });
 
 test("the preview is the one nearest in shape", () => {
