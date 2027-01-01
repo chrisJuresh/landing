@@ -1,6 +1,6 @@
 import { plan, TILE } from "./shuffle.mjs";
 import { client } from "./client.mjs";
-import { fitting } from "./previews.mjs";
+import { fitting, widths } from "./previews.mjs";
 
 const HOST = "chrisj.uk";
 // "cs2" is cs2.chrisj.uk, and "/portfolio" is chrisj.uk/portfolio.
@@ -19,7 +19,8 @@ const list = (sites) => sites.filter((name) => !Object.keys(FIT).some((of) => na
   .map((name) => `<li>${link(name)}${demo(name, sites)}</li>`).join("\n");
 
 // While a website is pointed at, its preview takes the photograph's place. They are fetched once the list is pointed at.
-const preview = ({ file }, n) => `<img class="preview" id="p${n}" src="/previews/${file}" alt="" loading="lazy" decoding="sync">`;
+// `sizes` is at most what the frame's own width comes to, in what may be written there.
+const preview = (photo) => ({ file }, n) => `<img class="preview" id="p${n}" srcset="${widths(file).map(([name, w]) => `/previews/${name} ${w}w`).join(", ")}" sizes="min(100vw, ${Math.round((100 * photo.w) / photo.h)}vh)" alt="" loading="lazy" decoding="sync">`;
 const swap = ({ name }, n) => {
   const when = (state) => `main:has(a[href="${address(name)}"]:${state}) #p${n} { display: block; visibility: visible; z-index: 1; transition-delay: 0s; }`;
   return `@media (hover: hover) { ${when("hover")} }\n${when("focus-visible")}`;
@@ -82,7 +83,7 @@ ${shown.map(swap).join("\n")}
 <nav aria-label="Sites"><ul>
 ${list(sites)}
 </ul></nav>
-${view ? `<div class="frame" role="img" aria-label="A photograph by Chris Juresh"><div id="photo"></div><div class="cover"></div>${shown.map(preview).join("")}</div>` : ""}
+${view ? `<div class="frame" role="img" aria-label="A photograph by Chris Juresh"><div id="photo"></div><div class="cover"></div>${shown.map(preview(photo)).join("")}</div>` : ""}
 </main>
 ${view ? `<script nonce="${nonce}">
 const plan = ${plan}, TILE = ${TILE};

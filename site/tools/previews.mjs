@@ -10,14 +10,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { address } from "../lib/page.mjs";
-import { differ, WINDOWS } from "../lib/previews.mjs";
+import { differ, LESS, small, TALL, WINDOWS } from "../lib/previews.mjs";
 
 const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const SHARP = 1.5, AT_ONCE = 4, LEAST = 4000, QUIET = 1500, ENDLESS = 5000, LONGEST = 20000;
+const AT_ONCE = 4, LEAST = 4000, QUIET = 1500, ENDLESS = 5000, LONGEST = 20000;
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const sites = JSON.parse(readFileSync(here("sites.json"))), LIST = here("data/previews.json"), FOLDER = here("public/previews");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const encode = (image) => image.webp({ quality: 78 }).toBuffer();
+const encode = (image, quality = 84) => image.webp({ quality, smartSubsample: true }).toBuffer();
 
 // What the owner wants shown of a website, where that is not its first page as anybody finds it.
 const SHOWN = {
@@ -38,22 +38,38 @@ async function portfolioClip() {
   };
   const clip = /\/portfolio\/video\/photos-grid\.webp(\?v=\w+)?/.exec(await (await get(address("/portfolio"))).text());
   if (!clip) throw new Error("the portfolio no longer shows photos-grid.webp: see what it shows instead");
-  const poster = async (name) => Buffer.from(await (await get(new URL(clip[0].replace("photos-grid", name), address("/portfolio")))).arrayBuffer());
+  const poster = async (name) => Buffer.from(await (await get(new URL(clip[0].replace("photos-grid", `${name}-4k`), address("/portfolio")))).arrayBuffer());
   const wide = await poster("photos-grid"), upright = await poster("photos-phone"), made = {};
   for (const [shape, [w, h]] of Object.entries(WINDOWS)) {
     const from = sharp(w > h ? wide : upright), { width, height } = await from.metadata();
     const top = Math.round(width * (w > h ? 0.03 : 0.13)); // both leave room there for a window's title
-    made[shape] = await encode(from.extract({ left: 0, top, width, height: height - top }).resize(w * SHARP, h * SHARP, { fit: "cover", position: "top" }));
+    made[shape] = await encode(from.extract({ left: 0, top, width, height: height - top }).resize(Math.round((TALL * w) / h), TALL, { fit: "cover", position: "top" }));
   }
   return made;
 }
 
+// The front of an archive box: cloth, the edge of its lid, a label in its holder and the hole to pull it out by.
 function privately(words) {
   const font = readFileSync(here("public/names.woff2")).toString("base64");
   return `<!doctype html><style>
 @font-face { font-family: Names; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 400 600; font-stretch: 75% 125%; }
-body { margin: 0; height: 100vh; display: grid; place-content: center; background: #15191d; color: #e9e4da; font: 500 64px/1 Names; font-stretch: 96%; }
-</style><p>${words}</p>`;
+* { box-sizing: border-box; margin: 0; }
+body { height: 100vh; overflow: hidden; background: #33443f; }
+svg, .light, .lid { position: absolute; inset: 0; width: 100%; height: 100%; }
+.light { background: radial-gradient(120% 90% at 32% 8%, #fff3 0%, #fff0 55%), linear-gradient(#0000 55%, #0007); }
+.lid { height: 17vh; border-bottom: 1px solid #0009; box-shadow: 0 1px 0 #ffffff1c, 0 10px 22px -4px #0009; background: linear-gradient(#ffffff12, #ffffff05); }
+.holder { position: absolute; left: 50%; top: 43vh; translate: -50% -50%; width: 470px; height: 218px; padding: 11px; border-radius: 7px;
+  background: linear-gradient(160deg, #d9c08a, #8d713c 38%, #cdb27a 60%, #7b6130); box-shadow: 0 1px 0 #fff6 inset, 0 -1px 0 #0006 inset, 0 2px 3px #0009, 0 14px 26px -6px #000a; }
+.card { height: 100%; display: grid; place-content: center; border-radius: 2px; background: linear-gradient(178deg, #e4dac4, #f3ecdc 22%, #efe6d3); box-shadow: 0 3px 7px #0009 inset, 0 0 0 1px #0005; position: relative; }
+.card::before { content: ""; position: absolute; inset: 15px; border: 1px solid #7d2f2a; outline: 1px solid #7d2f2a66; outline-offset: -5px; }
+p { font: 500 46px/1 Names; font-stretch: 92%; color: #2b2622; white-space: nowrap; }
+.pull { position: absolute; left: 50%; top: 77vh; translate: -50% -50%; width: 92px; height: 92px; border-radius: 50%; padding: 10px; background: linear-gradient(160deg, #d9c08a, #7f6534 45%, #c9ae76); box-shadow: 0 1px 0 #fff6 inset, 0 2px 3px #0009, 0 10px 18px -4px #000a; }
+.pull i { display: block; height: 100%; border-radius: 50%; background: radial-gradient(circle at 50% 75%, #1a211f, #070a09 70%); box-shadow: 0 5px 9px #000 inset; }
+</style>
+<svg><filter id="cloth" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".018 .55" numOctaves="2" seed="3" result="a"/><feTurbulence type="fractalNoise" baseFrequency=".55 .018" numOctaves="2" seed="8" result="b"/>
+<feComposite in="a" in2="b" operator="arithmetic" k2=".5" k3=".5"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  1.5 1.5 0 0 -1.15" result="n"/><feFlood flood-color="#0c1412"/><feComposite in2="n" operator="in"/></filter>
+<rect width="100%" height="100%" filter="url(#cloth)" opacity=".75"/></svg>
+<div class="light"></div><div class="lid"></div><div class="holder"><div class="card"><p>${words}</p></div></div><div class="pull"><i></i></div>`;
 }
 
 async function chrome(profile) {
@@ -103,7 +119,7 @@ async function take({ send, heard }, name) {
     heardAt = Date.now();
   };
   const fetching = () => [...coming.values()].some((since) => Date.now() - since < ENDLESS); // a video or a stream goes on for good
-  const look = ([width, height]) => tab("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SHARP, mobile: false });
+  const look = ([width, height]) => tab("Emulation.setDeviceMetricsOverride", { width: Math.round(width), height, deviceScaleFactor: TALL / height, mobile: false });
   // Until it has loaded, fetched what it goes on to ask for, and had a moment to draw it; a page that never rests is taken as it is.
   const rest = async (least) => {
     const began = Date.now(), age = () => Date.now() - began;
@@ -167,6 +183,8 @@ try {
         const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10); // a new picture has a new address, so it can be cached for good
         files[shape] = `${name.replace("/", "")}.${shape}.${hash}.webp`;
         writeFileSync(join(FOLDER, files[shape]), bytes);
+        const { width } = await sharp(bytes).metadata();
+        writeFileSync(join(FOLDER, small(files[shape])), await encode(sharp(bytes).resize(Math.round(width * LESS))));
       }
       now[name] = files;
       console.log(name, `(${Math.round((Date.now() - began) / 1000)} s)`, said.length ? `looks different: ${said.join(", ")}` : "looks as it did");
@@ -180,4 +198,4 @@ try {
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 writeFileSync(LIST, JSON.stringify(now));
-for (const file of readdirSync(FOLDER)) if (!Object.values(now).flatMap(Object.values).includes(file)) rmSync(join(FOLDER, file));
+for (const file of readdirSync(FOLDER)) if (!Object.values(now).flatMap(Object.values).some((kept) => file === kept || file === small(kept))) rmSync(join(FOLDER, file));

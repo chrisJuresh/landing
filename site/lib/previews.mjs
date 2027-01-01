@@ -1,6 +1,15 @@
 // The shapes photographs come in, as windows to see a website through: its preview takes the photograph's place, so it is
-// taken in each of them and fills the same frame.
-export const WINDOWS = { "3x2": [1200, 800], "4x3": [1200, 900], "3x4": [900, 1200], "2x3": [800, 1200] };
+// taken in each of them and fills the same frame. Each is about the size the frame has on an ordinary screen, so that a
+// website's words are as large as it means them to be, and is taken at TALL pixels, which is what fills a 4K one.
+export const WINDOWS = { "3x2": [1260, 840], "4x3": [1120, 840], "3x4": [787.5, 1050], "2x3": [700, 1050] };
+export const TALL = 2100, LESS = 2 / 3; // and a smaller copy, for every other screen
+
+/** What is shown of a file: it and its smaller copy, by their widths. */
+export const small = (file) => file.replace(/\.webp$/, ".s.webp");
+export const widths = (file) => {
+  const [w, h] = WINDOWS[file.split(".").at(-3)], full = Math.round((TALL * w) / h);
+  return [[small(file), Math.round(full * LESS)], [file, full]];
+};
 
 /** Of one website's previews, { shape: file }, the one nearest in shape to the photograph. */
 export function fitting(taken, { w, h }) {
