@@ -1,6 +1,6 @@
 """Reads the photos app's catalogue (never writes to it) and says which photographs may be considered.
 
-Everything the app's gallery holds is eligible unless a check turns it down. The checks here are
+Everything the app's gallery holds is eligible unless it scores too low or a check turns it down. The checks here are
 the ones the app has already answered; `gate` runs the rest.
 """
 
@@ -22,6 +22,7 @@ SUBSTRATE = Path("E:/photolib/substrate")
 
 CAMERAS = ("Panasonic DMC-GX80", "samsung SM-A528B", "SONY NEX-5N", "samsung SM-G950F")  # the owner's own
 MIX = "quality:60"  # the app's sliders: "Your Instagram" at its default 100, with "Professional eye" at 60
+BETTER = 0.7  # the share of the whole library a photograph has to score above to be shown at all
 LEAST_EDGE = 2560
 CELL = (0.002, 0.003)  # degrees, about 200 m
 HOMES = 4  # the places with the most geotagged photographs: home and the like, never shown
@@ -55,8 +56,11 @@ def photos() -> list[Photo]:
 
     conn = sqlite3.connect(CATALOG, uri=True)
     conn.execute("ATTACH DATABASE ? AS state", (STATE,))
+    score = mix.score(mix.parse([MIX]))
+    scores = sorted(s for s, in conn.execute(f"SELECT {score} FROM photo p JOIN file f ON f.sha256 = p.rep_sha256") if s is not None)
+    least = scores[int(BETTER * len(scores))]
     rows = conn.execute(
-        f"""SELECT f.sha256, {mix.score(mix.parse([MIX]))} AS s, f.ext, f.vault_relpath,
+        f"""SELECT f.sha256, {score} AS s, f.ext, f.vault_relpath,
                    coalesce(k.stack, f.sha256), f.gps_lat, f.gps_lon
             FROM photo p JOIN file f ON f.sha256 = p.rep_sha256
             JOIN people pe ON pe.sha256 = f.sha256 JOIN edit e ON e.sha256 = f.sha256
@@ -73,7 +77,12 @@ def photos() -> list[Photo]:
     seen = set(hidden.allowed(conn, [r[0] for r in rows])) - never()
     key = (HOSTED / "key").read_bytes()
     published = lambda sha: (HOSTED / sealed.picture_name(key, sha[:fullsize.SHORT], 1536)).exists()
-    return [Photo(*r[:5]) for r in rows if r[1] is not None and r[0] in seen and not _near(r[5], r[6], homes) and published(r[0])]
+    return [Photo(*r[:5]) for r in rows if r[1] is not None and r[1] >= least and r[0] in seen and not _near(r[5], r[6], homes) and published(r[0])]
+
+
+def files() -> list[Photo]:
+    """Every file there is, whatever it scores and whether or not it may be shown."""
+    return [Photo(*r) for r in sqlite3.connect(CATALOG, uri=True).execute("SELECT sha256, 0, ext, vault_relpath, sha256 FROM file")]
 
 
 def never() -> set[str]:

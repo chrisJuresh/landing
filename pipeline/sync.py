@@ -74,6 +74,12 @@ def code() -> list:
                   if p.is_file() and p.suffix != ".pyc" and not p.name.startswith(".env") and not skip & set(p.relative_to(here).parts))
 
 
+def unfinished() -> str:
+    """What is in this folder and not in a commit. It is published as it stands, and somebody may be half way through."""
+    return subprocess.run(["git", "status", "--porcelain", "--", "site", "pipeline"], cwd=library.HERE, capture_output=True,
+                          text=True, check=True, creationflags=QUIET).stdout.strip()
+
+
 def look(photos: list[library.Photo], awake: bool) -> None:
     """Every look there is still to take, as far as the graphics card and the disk allow."""
     import torch
@@ -102,6 +108,8 @@ def main() -> None:
         msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
     except OSError:
         return say("another sync is running")
+    if "--local" not in sys.argv and (left := unfinished()):
+        return say("not committed, so nothing is published until it is:", ", ".join(line[3:] for line in left.splitlines()))
     before = json.loads(SAID.read_text()) if SAID.exists() else {}
     photos = library.photos()
     asked = hashlib.sha256("".join(sorted(p.sha for p in photos)).encode()).hexdigest() + digest(*code())
