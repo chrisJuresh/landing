@@ -6,14 +6,14 @@ export async function client({ view, seed, other, most }) {
   const key = crypto.subtle.digest("SHA-256", bytes).then((raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]));
   // A picture from another site, drawn first: from then on the browser refuses to let anything read the canvas back.
   const stain = new Promise((done) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = other; });
-  let shown = 0, asking = 0;
+  let shown = 0, asked = 0; // how wide the one that is there is, and the widest that is there or coming
 
   async function draw() {
-    const dots = devicePixelRatio || 1, room = Math.round(frame.getBoundingClientRect().width * dots);
-    const width = Math.min(most[0], room);
-    const fit = (canvas) => { const css = canvas && (room > most[0] ? "100%" : `${canvas.width / dots}px`); if (canvas) canvas.style.cssText = `display:block;width:${css};height:auto`; };
-    if (width <= shown * 1.04 && root.firstChild) return void (root.firstChild.style.cssText = "display:block;width:100%;height:auto");
-    const mine = ++asking;
+    const dots = devicePixelRatio || 1, across = () => Math.round(frame.getBoundingClientRect().width * dots), room = across();
+    const width = Math.min(most[0], room), fit = (canvas, css = "100%") => { canvas.style.cssText = `display:block;width:${css};height:auto`; };
+    if (root.firstChild) fit(root.firstChild);
+    if (width <= asked * 1.04) return; // a phone's bars come and go while the page loads: what is coming is not asked for again
+    asked = width;
     const answer = await fetch("/api/photo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ view, width }) });
     if (answer.status === 410 && !sessionStorage.again) { // too old, or gone since: once more, with another
       sessionStorage.again = 1;
@@ -24,17 +24,17 @@ export async function client({ view, seed, other, most }) {
     const [w, h] = answer.headers.get("x-size").split("x").map(Number);
     const jpeg = await crypto.subtle.decrypt({ name: "AES-GCM", iv: sealed.subarray(0, 12) }, await key, sealed.subarray(12));
     const mixed = await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" }));
-    if (mine !== asking) return;
+    if (w <= shown) return; // a larger one came first
     const canvas = document.createElement("canvas"), at = canvas.getContext("2d", { alpha: false });
     canvas.width = w; canvas.height = h;
     const dot = await stain;
     if (dot) at.drawImage(dot, 0, 0);
     at.imageSmoothingEnabled = false;
-    const across = Math.ceil(w / TILE), { place, turn } = plan(bytes, across * Math.ceil(h / TILE)), negative = new Path2D();
+    const row = Math.ceil(w / TILE), { place, turn } = plan(bytes, row * Math.ceil(h / TILE)), negative = new Path2D();
     place.forEach((to, tile) => {
-      const x = (tile % across) * TILE, y = Math.floor(tile / across) * TILE, m = turn[tile] & 1, o = turn[tile] & 2;
+      const x = (tile % row) * TILE, y = Math.floor(tile / row) * TILE, m = turn[tile] & 1, o = turn[tile] & 2;
       at.setTransform(m ? -1 : 1, 0, 0, o ? -1 : 1, m ? x + TILE : x, o ? y + TILE : y);
-      at.drawImage(mixed, (to % across) * TILE, Math.floor(to / across) * TILE, TILE, TILE, 0, 0, TILE, TILE);
+      at.drawImage(mixed, (to % row) * TILE, Math.floor(to / row) * TILE, TILE, TILE, 0, 0, TILE, TILE);
       if (turn[tile] & 4) negative.rect(x, y, TILE, TILE);
     });
     at.resetTransform();
@@ -42,14 +42,14 @@ export async function client({ view, seed, other, most }) {
     at.fillStyle = "#fff";
     at.fill(negative);
     mixed.close();
-    fit(canvas);
+    fit(canvas, across() === room && room <= most[0] ? `${w / dots}px` : undefined); // a dot for a dot, if the frame is as it was
     root.replaceChildren(canvas);
     shown = w;
     sessionStorage.removeItem("again");
     requestAnimationFrame(() => host.classList.add("in"));
   }
 
-  const go = () => draw().catch((e) => { console.error(e); host.classList.add("in"); }); // none is coming, so the frame is still
+  const go = () => draw().catch((e) => { asked = shown; console.error(e); host.classList.add("in"); }); // none is coming, so the frame is still
   go();
   let later;
   addEventListener("resize", () => { clearTimeout(later); later = setTimeout(go, 250); });
