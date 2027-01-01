@@ -10,7 +10,7 @@ const link = (name) => name.startsWith("/")
   : `<a href="${address(name)}"><span>${name}</span><span>.${HOST}</span></a>`;
 // The demo of a site goes under it, in type of the size that makes the two lines equally wide: the width of
 // films.chrisj.uk over that of demo.films.chrisj.uk, in this font. Another demo needs its own number here.
-const FIT = { films: 0.6897, photos: 0.7178 };
+const FIT = { films: 0.6897, photo: 0.7023 };
 const demoOf = (name) => `demo.${name}`;
 // One that is not in sites.json is not there yet: it is grey, and a link that goes nowhere.
 const demo = (name, sites) => !FIT[name] ? "" : `<div class="demo ${name}">${sites.includes(demoOf(name)) ? link(demoOf(name))

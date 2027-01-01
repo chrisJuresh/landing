@@ -8,3 +8,15 @@ export function fitting(taken, { w, h }) {
   const [shape] = Object.keys(taken ?? {}).filter((s) => WINDOWS[s]).sort((a, b) => off(a) - off(b));
   return shape && taken[shape];
 }
+
+const LEVELS = 20, LEAST = 0.0015; // taken twice, the portfolio differs in 0.001 of it, and the others in less
+
+/** The share of a picture that looks different in another, and 0 when it is no more than a page does by itself. */
+export async function differ(one, other) {
+  const { default: sharp } = await import("sharp"); // not for the page, which needs only the above
+  const [a, b] = await Promise.all([one, other].map((bytes) => sharp(bytes).resize({ width: 450 }).greyscale().raw().toBuffer()));
+  if (a.length !== b.length) return 1;
+  let off = 0;
+  for (let i = 0; i < a.length; i++) off += Math.abs(a[i] - b[i]) > LEVELS;
+  return off / a.length > LEAST ? off / a.length : 0;
+}
