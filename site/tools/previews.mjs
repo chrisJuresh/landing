@@ -24,6 +24,8 @@ const SHOWN = {
   // the real one is behind a sign-in; what stands under the demo's banner moves up with it gone
   films: { url: address("demo.films"),
     css: ".topstrip { display: none !important; } .sidebar { top: 0 !important; height: 100vh !important; } .results-bar { top: 0 !important; }" },
+  // its map fades in, which takes a machine with no graphics card longer than anybody waits: at once, then, and with its labels up
+  cs2: { still: true, ready: `[...document.querySelectorAll("#labels > *")].some((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))` },
   rcr: { press: "Explore the demo", until: "/protected/" }, // its tasks, where the demo begins
   photo: { pictures: portfolioClip },
   which: { html: privately("Private\narchive") },
@@ -86,8 +88,8 @@ async function chrome(profile) {
 }
 
 async function take({ send, heard }, name) {
-  const { url = address(name), css, press, until, pictures: ready, html } = SHOWN[name] ?? {};
-  if (ready) return ready();
+  const { url = address(name), css, press, until, still, ready, pictures: made, html } = SHOWN[name] ?? {};
+  if (made) return made();
   // Each has its own window, as a tab behind another would stop drawing, and its own cookies.
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", newWindow: true, browserContextId });
@@ -114,7 +116,7 @@ async function take({ send, heard }, name) {
   };
   try {
     await Promise.all([tab("Page.enable"), tab("Network.enable"), tab("Emulation.setFocusEmulationEnabled", { enabled: true }),
-      tab("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] })]); // whatever the computer is set to
+      tab("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }, ...(still ? [{ name: "prefers-reduced-motion", value: "reduce" }] : [])] })]); // whatever the computer is set to
     heard.add(hear);
     await look(Object.values(WINDOWS)[0]);
     if (html) {
@@ -135,6 +137,8 @@ async function take({ send, heard }, name) {
     for (const [shape, size] of Object.entries(WINDOWS)) {
       await look(size);
       await (html ? wait(300) : rest(QUIET)); // what the new shape brings into view is fetched and drawn too
+      for (const began = Date.now(); ready && !(await run(ready)); await wait(200)) if (Date.now() - began > LONGEST * 2) throw new Error("what is to be seen in it never came");
+      if (ready) await run("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 500))))"); // and drawn in this shape
       const { data } = await tab("Page.captureScreenshot", { format: "png" });
       const image = sharp(Buffer.from(data, "base64"));
       if (!html && (await image.stats()).channels.every(({ stdev }) => stdev < 2)) throw new Error("it came out blank");
