@@ -29,7 +29,7 @@ const SHOWN = {
   which: { html: privately("Private\narchive") },
 };
 
-// The same picture of the photos app as the portfolio is showing now, which has one for a phone's shape as well.
+// The photos app as the portfolio is showing it now: from the same filming, laid out for each shape so that none of it is cut off at the sides.
 async function portfolioClip() {
   const get = async (url) => {
     const answer = await fetch(url);
@@ -39,11 +39,11 @@ async function portfolioClip() {
   const clip = /\/portfolio\/video\/photos-grid\.webp(\?v=\w+)?/.exec(await (await get(address("/portfolio"))).text());
   if (!clip) throw new Error("the portfolio no longer shows photos-grid.webp: see what it shows instead");
   const poster = async (name) => Buffer.from(await (await get(new URL(clip[0].replace("photos-grid", `${name}-4k`), address("/portfolio")))).arrayBuffer());
-  const wide = await poster("photos-grid"), upright = await poster("photos-phone"), made = {};
-  for (const [shape, [w, h]] of Object.entries(WINDOWS)) {
-    const from = sharp(w > h ? wide : upright), { width, height } = await from.metadata();
-    const top = Math.round(width * (w > h ? 0.03 : 0.13)); // both leave room there for a window's title
-    made[shape] = await encode(from.extract({ left: 0, top, width, height: height - top }).resize(Math.round((TALL * w) / h), TALL, { fit: "cover", position: "left top" }));
+  const made = {};
+  for (const [shape, [w, h]] of Object.entries(WINDOWS)) { // a wide one is there in its own shape; an upright one is the top of the phone's
+    const from = sharp(await poster(w > h ? `photos-${shape}` : "photos-phone")), { width, height } = await from.metadata();
+    const top = w > h ? 0 : Math.round(width * 0.13); // less the room that leaves for the camera
+    made[shape] = await encode(from.extract({ left: 0, top, width, height: height - top }).resize(Math.round((TALL * w) / h), TALL, { fit: "cover", position: "top" }));
   }
   return made;
 }

@@ -6,7 +6,7 @@ import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
-import { page } from "../lib/page.mjs";
+import { page, tall } from "../lib/page.mjs";
 import { differ, fitting } from "../lib/previews.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { greet } from "../lib/from.mjs";
@@ -144,4 +144,10 @@ test("every photograph can come up, better moments oftener, and a long burst not
   assert.ok(seen.good > 10 * seen.plain);
   const burst = Object.entries(seen).reduce((n, [k, v]) => n + (k.startsWith("burst") ? v : 0), 0);
   assert.ok(Math.abs(burst / seen.plain - 1) < 0.2);
+});
+
+test("the height of the list counts a demo with its site, and not again", () => {
+  assert.equal(Number(tall(["cs2", "rcr"], 1.5)), 3);
+  assert.equal(Number(tall(["cs2", "demo.films", "films"], 1.5)), Number(tall(["cs2", "films"], 1.5)));
+  assert.ok(Math.abs(tall(["films"], 1.5) - (0.44 + 1.16 * 1.6897)) < 0.001);
 });

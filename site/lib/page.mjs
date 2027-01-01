@@ -15,8 +15,12 @@ const demoOf = (name) => `demo.${name}`;
 // One that is not in sites.json is not there yet: it is grey, and a link that goes nowhere.
 const demo = (name, sites) => !FIT[name] ? "" : `<div class="demo ${name}">${sites.includes(demoOf(name)) ? link(demoOf(name))
   : `<a role="link" aria-disabled="true" title="Not there yet"><span>${demoOf(name)}</span><span>.${HOST}</span></a>`}</div>`;
-const list = (sites) => sites.filter((name) => !Object.keys(FIT).some((of) => name === demoOf(of) && sites.includes(of)))
-  .map((name) => `<li>${link(name)}${demo(name, sites)}</li>`).join("\n");
+const listed = (sites) => sites.filter((name) => !Object.keys(FIT).some((of) => name === demoOf(of) && sites.includes(of)));
+const list = (sites) => listed(sites).map((name) => `<li>${link(name)}${demo(name, sites)}</li>`).join("\n");
+// How tall the list is in its own type, where a line of it is `line` tall: nobody should have to scroll, so the type and
+// the photograph are made to fit what there is. One with a demo is PAIR for each line, and ROOM above and below the two.
+const ROOM = 0.22, PAIR = 1.16;
+export const tall = (sites, line) => listed(sites).reduce((sum, name) => sum + (FIT[name] ? 2 * ROOM + PAIR * (1 + FIT[name]) : line), 0).toFixed(3);
 
 // While a website is pointed at, its preview takes the photograph's place. They are fetched once the list is pointed at.
 // `sizes` is at most what the frame's own width comes to, in what may be written there.
@@ -41,7 +45,7 @@ export const page = ({ photo, sites, previews = {}, view, seed, nonce, store }) 
 <style nonce="${nonce}">
 @font-face { font-family: Names; src: url(/names.woff2) format("woff2"); font-weight: 400 600; font-stretch: 75% 125%; font-display: block; }
 :root { --field: ${photo.field}; --ink: ${photo.ink}; --accent: ${photo.accent}; --ratio: ${(photo.w / photo.h).toFixed(5)};
-  --edge: clamp(16px, 3.2vmin, 44px); --size: clamp(18px, (100vw - 100svh * var(--ratio)) / 24, 2.35vw); --names: calc(var(--size) * 8.5); }
+  --edge: clamp(16px, 3.2vmin, 44px); --size: min(clamp(18px, (100vw - 100svh * var(--ratio)) / 24, 2.35vw), (100svh - var(--edge) * 2) / ${tall(sites, 1.5)}); --names: calc(var(--size) * 8.5); }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--field); color: var(--ink); -webkit-text-size-adjust: 100%; }
 body { min-height: 100svh; display: grid; padding: var(--edge); font: 500 var(--size)/1.5 Names, "Segoe UI", system-ui, sans-serif; font-stretch: 96%; }
@@ -56,7 +60,7 @@ main { display: grid; grid-template-columns: var(--names) auto; column-gap: calc
 nav { justify-self: end; }
 ul { list-style: none; padding: 0; }
 a { display: block; width: max-content; margin-left: auto; color: inherit; text-decoration: none; border-radius: 2px; }
-li:has(.demo) { padding: .22em 0; line-height: 1.16; }
+li:has(.demo) { padding: ${ROOM}em 0; line-height: ${PAIR}; }
 ${Object.entries(FIT).map(([name, fit]) => `.demo.${name} { font-size: ${fit}em; }`).join(" ")}
 a:not(.path) span:last-child, .path span:first-child { opacity: .68; transition: opacity .2s; }
 a[aria-disabled] { color: color-mix(in oklab, var(--ink) 36%, var(--field)); cursor: default; }
@@ -68,10 +72,10 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .preview { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: visibility 0s .12s; }
 @media (hover: hover) { main:has(nav:hover) .preview { display: block; visibility: hidden; } }
 ${shown.map(swap).join("\n")}
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  body { padding: 0 0 calc(var(--edge) * 1.2); }
-  main { grid-template-columns: auto; place-content: start center; row-gap: calc(var(--edge) * 1.3); line-height: 1.35; --size: clamp(19px, 5.2vw, 34px); font-size: var(--size); }
-  .frame { order: -1; width: min(100vw, 72svh * var(--ratio)); justify-self: center; }
+@media (max-aspect-ratio: 1/1) {
+  :root { --gap: calc(var(--edge) * 1.2); --size: min(34px, 5.2vw, 43svh / ${tall(sites, 1.35)}); }
+  main { grid-template-columns: auto; row-gap: var(--gap); line-height: 1.35; }
+  .frame { order: -1; justify-self: center; width: min(100vw - var(--edge) * 2, (100svh - var(--edge) * 2 - var(--gap) - var(--size) * ${tall(sites, 1.35)}) * var(--ratio)); }
   nav { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { #photo, a span { transition: none; } }
