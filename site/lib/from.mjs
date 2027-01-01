@@ -4,7 +4,7 @@ const PAGES = new Set(["https://photo.chrisj.uk", "https://gallery.chrisj.uk", .
 /** Answers what needs no more than an answer and returns null, or returns the headers to answer with. */
 export function greet(request, response) {
   const { origin } = request.headers, site = request.headers["sec-fetch-site"], known = PAGES.has(origin);
-  const headers = { "cache-control": "no-store", vary: "origin", ...(known && { "access-control-allow-origin": origin, "access-control-expose-headers": "x-size" }) };
+  const headers = { "cache-control": "no-store", vary: "origin", ...(known && { "access-control-allow-origin": origin, "access-control-expose-headers": "x-size, x-load" }) };
   const no = (status, more) => (response.writeHead(status, { ...headers, ...more }).end(), null);
   const ours = site ? site === "same-origin" : !origin || origin.endsWith(`//${request.headers.host}`);
   if (!known && !ours) return no(403); // a script can say what it likes here; this is for browsers
@@ -13,8 +13,7 @@ export function greet(request, response) {
 }
 
 export async function body(request) {
-  if (request.body !== undefined) return request.body; // Vercel has read it
-  let all = "";
-  for await (const part of request) if ((all += part).length > 2000) throw new Error("too long");
-  return JSON.parse(all);
+  let all = request.body ?? ""; // Vercel has read it, and made sense of it if it was said to be JSON
+  if (request.body === undefined) for await (const part of request) if ((all += part).length > 2000) throw new Error("too long");
+  return typeof all === "string" ? JSON.parse(all) : all;
 }

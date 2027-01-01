@@ -8,12 +8,18 @@ export const LEAST = 320, MOST = 2560;
 const QUALITY = [91, 86, 80, 70];
 const HEAVIEST = 4_200_000; // Vercel cuts an answer off at 4.5 MB
 
+/** The size a copy is made at when one of this width is asked for. */
+export function sized(width, { w: fw, h: fh }) {
+  const w = Math.min(fw, Math.max(LEAST, Math.round(width)));
+  return { w, h: Math.round((fh * w) / fw) };
+}
+
 // `from` is a file, or one already decoded and its `raw` size. `seed` null leaves the picture whole, for the tests. `full` is
 // the photograph's own size, when `from` is the smaller copy.
 export async function deliver({ data, raw }, { master, id, second, width, seed, full }) {
   const picture = sharp(data, raw && { raw });
   const { w: fw, h: fh } = full ?? await picture.metadata().then(({ width: w, height: h }) => ({ w, h }));
-  const w = Math.min(fw, Math.max(LEAST, Math.round(width))), h = Math.round((fh * w) / fw);
+  const { w, h } = sized(width, { w: fw, h: fh });
   const rgb = await picture.resize(w, h, { fit: "fill", kernel: "lanczos3" }).removeAlpha().toColourspace("srgb").raw().toBuffer();
   await mark(rgb, w, h, lattice(master, id, fw, fh, second));
   const across = Math.ceil(w / TILE), down = Math.ceil(h / TILE);
