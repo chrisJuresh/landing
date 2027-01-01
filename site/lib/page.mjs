@@ -58,7 +58,12 @@ main { display: grid; grid-template-columns: var(--names) auto; column-gap: calc
   width: min(100vw - var(--edge) * 3.5 - var(--names), (100svh - var(--edge) * 2) * var(--ratio)); }
 .frame, .frame * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
 .frame { touch-action: pan-y pinch-zoom; }
-#photo { display: block; opacity: 0; transition: opacity .7s cubic-bezier(.2, .6, .2, 1); }
+/* Until the photograph is there, the empty frame breathes. It has begun to already, so that it is seen in a short wait,
+   and holds its breath once the photograph is over it. Nothing waits for it. */
+.frame::before { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: 0; animation: breathe 2.4s cubic-bezier(.45, 0, .55, 1) -.6s infinite alternate; }
+.frame:has(#photo.in)::before { animation-play-state: paused; }
+@keyframes breathe { to { opacity: .13; } }
+#photo { display: block; position: relative; opacity: 0; transition: opacity .7s cubic-bezier(.2, .6, .2, 1); }
 #photo.in { opacity: 1; }
 #photo.away { visibility: hidden; }
 .cover { position: absolute; inset: 0; }
@@ -84,7 +89,7 @@ ${shown.map(swap).join("\n")}
   .frame { order: -1; justify-self: center; width: min(100vw - var(--edge) * 2, (var(--high) - var(--edge) * 2 - var(--gap) - var(--list) * var(--type, 1)) * var(--ratio)); }
   nav { justify-self: center; }
 }
-@media (prefers-reduced-motion: reduce) { #photo, a span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #photo, a span { transition: none; } .frame::before { animation: none; } }
 @media print { .frame { display: none; } }
 </style>
 </head>

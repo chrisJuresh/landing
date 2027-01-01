@@ -49,7 +49,7 @@ export async function client({ view, seed, other, most }) {
     requestAnimationFrame(() => host.classList.add("in"));
   }
 
-  const go = () => draw().catch((e) => console.error(e));
+  const go = () => draw().catch((e) => { console.error(e); host.classList.add("in"); }); // none is coming, so the frame is still
   go();
   let later;
   addEventListener("resize", () => { clearTimeout(later); later = setTimeout(go, 250); });
