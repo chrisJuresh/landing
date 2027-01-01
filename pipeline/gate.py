@@ -36,6 +36,8 @@ from PIL import Image
 import library
 
 torch.set_num_threads(2)  # the graphics card does the work
+ON = "cuda"  # `on` changes it
+SURER = 1.25  # what the processor finds counts for this much more: near a cut it came out up to 0.22 apart from the card
 
 CUT = {"whole": 0.12, "second": 0.12, "things": 0.3, "sense": 1.0, "tiles": 0.12}
 KEEP = 0.05
@@ -71,6 +73,20 @@ _people = ("yolo11x", sorted(YOLO_CLASSES))
 HOW = {stage: hashlib.sha256(repr(what).encode()).hexdigest()[:12] for stage, what in {
     "whole": (_people, 1536), "second": ("fasterrcnn v2", sorted(RCNN_CLASSES), 1440),
     "things": ("yolo11x", sorted(VEHICLES), PLATE, sorted(HOME), 1280), "sense": (SIGLIP, ASKED), "tiles": (_people, 960, 1.18)}.items()}
+
+
+def on(device: str) -> None:
+    """Looks with the graphics card, "cuda", or without it, "cpu": the same networks, slower and a little stricter."""
+    global ON
+    ON = device
+    torch.set_num_threads(2 if device == "cuda" else 6)
+    for network in (yolo, rcnn, siglip):
+        network.cache_clear()
+
+
+def _as(tensor: torch.Tensor) -> torch.Tensor:
+    """There, at half precision on the graphics card, which the processor is slow at."""
+    return tensor.to(ON, torch.float16 if ON == "cuda" else torch.float32)
 
 
 def database() -> sqlite3.Connection:
@@ -126,7 +142,7 @@ def yolo():
     model = YOLO(str(library.PRIVATE / "models/yolo11x.pt"))
 
     def look(frames, size, names=YOLO_CLASSES):
-        out = model.predict(frames, imgsz=size, conf=KEEP, classes=list(names), half=True, verbose=False, batch=2)
+        out = model.predict(frames, imgsz=size, conf=KEEP, classes=list(names), half=ON == "cuda", device=ON, verbose=False, batch=2)
         return [[(names[int(c)], round(float(s), 3)) for c, s, w in zip(r.boxes.cls, r.boxes.conf, r.boxes.xywhn[:, 2])
                  if int(c) not in VEHICLES or w > PLATE] for r in out]
     return look
@@ -138,13 +154,13 @@ def rcnn():
 
     model = fasterrcnn_resnet50_fpn_v2(box_score_thresh=KEEP)
     model.load_state_dict(torch.load(RCNN_FILE, weights_only=True))
-    model.eval().cuda()
+    model.eval().to(ON)
     model.transform.min_size, model.transform.max_size = (960,), 1440
 
     @torch.inference_mode()
     def look(frames):
-        batch = [torch.from_numpy(f[:, :, ::-1].copy()).cuda().permute(2, 0, 1).float() / 255 for f in frames]
-        with torch.autocast("cuda"):
+        batch = [torch.from_numpy(f[:, :, ::-1].copy()).to(ON).permute(2, 0, 1).float() / 255 for f in frames]
+        with torch.autocast("cuda", enabled=ON == "cuda"):
             out = model(batch)
         return [[(RCNN_CLASSES[int(c)], round(float(s), 3)) for c, s in zip(o["labels"], o["scores"]) if int(c) in RCNN_CLASSES]
                 for o in out]
@@ -171,7 +187,7 @@ def _siglip() -> tuple:
     held = load_file(str(small))
     text, scale, bias = held.pop("text"), held.pop("scale").item(), held.pop("bias").item()
     model.visual.load_state_dict({k.removeprefix("visual."): v for k, v in held.items()}, assign=True)
-    return model.visual.eval().cuda(), text.cuda().half(), scale, bias
+    return _as(model.visual.eval()), _as(text), scale, bias
 
 
 @functools.cache
@@ -189,7 +205,7 @@ def siglip():
         for frame in frames:
             h, w = frame.shape[:2]
             halves = (frame[:, :h], frame[:, w - h:]) if w > h else (frame[:w], frame[h - w:])
-            batch = torch.stack([ready(part) for part in (frame, *halves)]).cuda().half()
+            batch = _as(torch.stack([ready(part) for part in (frame, *halves)]))
             seen = torch.nn.functional.normalize(see(batch), dim=-1)
             likely = torch.sigmoid((seen @ text.T).float() * scale + bias).amax(0).tolist()
             # As a share of the cut, so that 1 is where any of them turns it down.
@@ -228,11 +244,11 @@ def run(stage: str, photos: list[library.Photo], conn: sqlite3.Connection) -> No
             if frame is not None:
                 found = LOOK[stage](frame)
             elif stage == "tiles" and photo.original.exists():
-                found = [("unreadable", 9.0)]  # turned down, and not asked for again every hour
+                found = [("unreadable", 9.0)]  # turned down, and not asked for again every time
             else:
                 continue
             conn.execute("INSERT OR REPLACE INTO look VALUES (?, ?, ?, ?, ?)",
-                         (photo.sha, stage, max((s for _, s in found), default=0), json.dumps(found), HOW[stage]))
+                         (photo.sha, stage, max((s for _, s in found), default=0) * (1 if ON == "cuda" else SURER), json.dumps(found), HOW[stage]))
             if n % 20 == 0:
                 conn.commit()
             if n % 200 == 0:

@@ -1,7 +1,7 @@
 # landing
 
 One page: every chrisj.uk website as text, beside a photograph that is different each time, on a
-field of the colour opposite to the photograph's own.
+field of whichever colour in the photograph suits it best.
 
 Any photograph in the [photos](https://github.com/chrisJuresh/photos) gallery can come up. Nobody
 picks them: that app's own scores say how often each does, and automatic checks keep out people,
@@ -20,7 +20,7 @@ pets and anything private.
 | `site/vercel.json` | What is served where. This project has chrisj.uk, and passes every address that is not its own on to the [portfolio](https://github.com/chrisJuresh/portfolio), which is how chrisj.uk/portfolio is still there. |
 | `commitments.txt` | A salted hash of every original, published to prove a date. |
 
-`pipeline/sync.py` does all of it, every hour, from Windows' Task Scheduler: a photograph added to
+`pipeline/sync.py` does all of it, each time the photos app publishes its gallery: a photograph added to
 the hosted gallery turns up here by itself, and one taken out goes. It publishes this folder as it
 is, so it waits while anything in `site/` or `pipeline/` is not committed.
 
