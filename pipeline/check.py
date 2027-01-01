@@ -72,7 +72,7 @@ def main() -> None:
     if not files:
         raise SystemExit(__doc__)
     key = trace.master()
-    shown = set(build.PROOF.read_text().split())  # ever, not only now: a copy outlives the photograph's time here
+    shown = build.proven()  # ever, not only now: a copy outlives the photograph's time here
     photos = [p for p in library.files() if build.commitment(p.sha, key) in shown]
     for file in files:
         rgb = np.asarray(ImageOps.exif_transpose(Image.open(file)).convert("RGB"))
