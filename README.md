@@ -1,7 +1,7 @@
 # landing
 
 One page: every chrisj.uk website as text, beside a photograph that is different each time, on a
-field of the colour opposite to the photograph's own.
+field of whichever colour in the photograph suits it best.
 
 Any photograph in the [photos](https://github.com/chrisJuresh/photos) gallery can come up. Nobody
 picks them: that app's own scores say how often each does, and automatic checks keep out people,
