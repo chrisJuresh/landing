@@ -48,14 +48,15 @@ async function portfolioClip() {
   return made;
 }
 
-// Nothing but the words, set as large as a cover's.
+// The words, set as large as a cover's, and a lock as tall as both lines, in strokes as wide as a letter's.
 function privately(words) {
   const font = readFileSync(here("public/names.woff2")).toString("base64");
   return `<!doctype html><style>
 @font-face { font-family: Names; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 400 600; font-stretch: 75% 125%; }
-body { box-sizing: border-box; margin: 0; height: 100vh; padding: 7.5vmin; display: grid; align-content: end; background: #efebe2; color: #1d1c1a; }
-p { margin: 0 0 0 -.04em; font: 500 17vmin/.92 Names; letter-spacing: -.035em; white-space: pre-line; }
-</style><p>${words}</p>`;
+body { box-sizing: border-box; margin: 0; height: 100vh; padding: 7.5vmin; display: flex; align-items: end; justify-content: space-between; background: #efebe2; color: #1d1c1a; font: 500 17vmin/.92 Names; }
+p { margin: 0 0 0 -.04em; letter-spacing: -.035em; white-space: pre-line; }
+svg { flex: none; width: 1.08em; height: 1.66em; margin-bottom: .075em; fill: none; stroke: currentColor; stroke-width: 9.5; }
+</style><p>${words}</p><svg viewBox="0 -3 108 166"><rect x="4.75" y="76.75" width="98.5" height="81.5" rx="13"/><path d="M22 76.75V33.75a32 32 0 0 1 64 0v43"/></svg>`;
 }
 
 async function chrome(profile) {
