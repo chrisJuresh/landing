@@ -9,7 +9,8 @@ A personal project. `README.md` says what it is and how it fits together; read i
 2. The photos app (`C:\Users\Chris\Documents\photos`) and its databases are read, never written. Its `CLAUDE.md` holds
    for whatever is done with its photographs, except its hard rule 8: the owner decided that what comes through the
    checks here may be seen without a password.
-3. Every photograph in the gallery is eligible, and only automatic checks turn one down. No agent or person picks or
+3. Every photograph in the gallery that scores above 70% of the library is eligible (the owner's choice: `BETTER` in
+   `pipeline/library.py`), and only automatic checks turn one down. No agent or person picks or
    approves them. Looking at a sample, to measure the checks, is fine.
 4. A check may be made stricter freely. Before making one looser, run `pipeline/measure.py` and look at a sample.
 5. `site/lib/mark.mjs` and `pipeline/trace.py` have to agree bit for bit, and copies already taken were made with

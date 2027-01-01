@@ -21,13 +21,15 @@ pets and anything private.
 | `commitments.txt` | A salted hash of every original, published to prove a date. |
 
 `pipeline/sync.py` does all of it, every hour, from Windows' Task Scheduler: a photograph added to
-the hosted gallery turns up here by itself, and one taken out goes.
+the hosted gallery turns up here by itself, and one taken out goes. It publishes this folder as it
+is, so it waits while anything in `site/` or `pipeline/` is not committed.
 
 ## Which photographs
 
 `pipeline/library.py` starts from the photos app's gallery, less what the app already knows has a
-person or an animal in it, was taken near home, is hidden, or is not the owner's own. Then
-`pipeline/gate.py` looks five times, with three different networks, at thresholds far below the usual:
+person or an animal in it, was taken near home, is hidden, or is not the owner's own, and less
+whatever does not score above 70% of the whole library (`BETTER`). Then `pipeline/gate.py` looks
+five times, with three different networks, at thresholds far below the usual:
 
 1. YOLO11x for people and animals over the whole picture.
 2. Faster R-CNN for the same.
