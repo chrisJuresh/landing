@@ -6,6 +6,7 @@ import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
+import { page } from "../lib/page.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { greet } from "../lib/from.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
@@ -77,6 +78,18 @@ test("only this page and the two named may ask", () => {
   assert.equal(ask("OPTIONS", { origin: "https://gallery.chrisj.uk" }), 204);
   for (const origin of ["https://evil.example", "http://photo.chrisj.uk", "https://photo.chrisj.uk.evil.example", "https://cs2.chrisj.uk", "null"]) assert.equal(ask("POST", { host: "chrisj.uk", origin }), 403);
   assert.equal(ask("GET", { "sec-fetch-site": "same-origin" }), 405);
+});
+
+test("a demo goes under its site, and is no link until it is listed", () => {
+  const items = (sites) => page({ photo: { field: "#000", ink: "#fff", accent: "#f00", w: 3, h: 2 }, sites }).match(/<li>.*?<\/li>/gs);
+  const [cs2, films, photos, ...more] = items(["cs2", "demo.films", "films", "photos"]);
+  assert.equal(more.length, 0);
+  assert.doesNotMatch(cs2, /demo/);
+  assert.match(films, /href="https:\/\/films\.chrisj\.uk\/".*href="https:\/\/demo\.films\.chrisj\.uk\/"/s);
+  assert.match(photos, /href="https:\/\/photos\.chrisj\.uk\/".*aria-disabled="true"/s);
+  assert.doesNotMatch(photos, /href="[^"]*demo\.photos/);
+  assert.match(items(["photos", "demo.photos"])[0], /href="https:\/\/demo\.photos\.chrisj\.uk\/"/);
+  assert.match(items(["demo.films"])[0], /href="https:\/\/demo\.films\.chrisj\.uk\/"/); // its site gone, it is still listed
 });
 
 test("a view comes back as it went, and not when changed, forged or old", () => {
