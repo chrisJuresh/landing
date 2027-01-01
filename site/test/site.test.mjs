@@ -6,6 +6,8 @@ import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
+import { page } from "../lib/page.mjs";
+import { fitting } from "../lib/previews.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { greet } from "../lib/from.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
@@ -77,6 +79,22 @@ test("only this page and the two named may ask", () => {
   assert.equal(ask("OPTIONS", { origin: "https://gallery.chrisj.uk" }), 204);
   for (const origin of ["https://evil.example", "http://photo.chrisj.uk", "https://photo.chrisj.uk.evil.example", "https://cs2.chrisj.uk", "null"]) assert.equal(ask("POST", { host: "chrisj.uk", origin }), 403);
   assert.equal(ask("GET", { "sec-fetch-site": "same-origin" }), 405);
+});
+
+test("a preview takes the photograph's place for its own site, and one with none leaves the photograph", () => {
+  const colours = { field: "#000", ink: "#fff", accent: "#f00" }, previews = { "/portfolio": { "3x2": "a.webp" }, which: { "3x2": "w.webp", "3x4": "u.webp" } };
+  const html = page({ photo: { ...colours, w: 3, h: 4 }, sites: ["/portfolio", "new", "which"], previews, view: "v", seed: randomBytes(32), store: "https://store.example" });
+  const frame = html.match(/<div class="frame".*<\/div>/)[0];
+  assert.deepEqual([...frame.matchAll(/id="(p\d)" src="([^"]+)"/g)].map((m) => m.slice(1)), [["p0", "/previews/a.webp"], ["p2", "/previews/u.webp"]]);
+  assert.match(html, /li:nth-child\(3\) a:hover\) #p2 /);
+  assert.doesNotMatch(html, /#p1 /);
+  assert.equal(html.match(/<li>/g).length, 3);
+});
+
+test("the preview is the one nearest in shape", () => {
+  const all = { "3x2": 1, "4x3": 2, "3x4": 3, "2x3": 4 };
+  for (const [w, h, shape] of [[2560, 1707, 1], [2560, 1920, 2], [1920, 2560, 3], [1707, 2560, 4], [900, 1800, 4]]) assert.equal(fitting(all, { w, h }), shape);
+  assert.equal(fitting(undefined, { w: 3, h: 2 }), undefined);
 });
 
 test("a view comes back as it went, and not when changed, forged or old", () => {

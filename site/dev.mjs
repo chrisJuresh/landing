@@ -12,8 +12,8 @@ createServer((request, response) => {
   if (path === "/") return index.default(request, response);
   const api = { "/api/photo": photo, "/api/views": views }[path];
   if (api) return api.default(request, response).catch((e) => { console.error(e); response.writeHead(500).end(); });
-  const file = /^\/store\/[\w./-]+$/.test(path) ? new URL(`..${path}`, import.meta.url) : /^\/[\w.-]+$/.test(path) && new URL(`public${path}`, import.meta.url);
+  const file = /^\/store\/[\w./-]+$/.test(path) ? new URL(`..${path}`, import.meta.url) : /^\/(previews\/)?[\w.-]+$/.test(path) && new URL(`public${path}`, import.meta.url);
   if (!file || path.includes("..") || !existsSync(file)) return response.writeHead(404).end();
-  response.writeHead(200, { "content-type": path.endsWith(".gif") ? "image/gif" : path.endsWith("woff2") ? "font/woff2" : "application/octet-stream" });
+  response.writeHead(200, { "content-type": path.endsWith(".gif") ? "image/gif" : path.endsWith("woff2") ? "font/woff2" : path.endsWith("webp") ? "image/webp" : "application/octet-stream" });
   createReadStream(file).pipe(response);
 }).listen(port, () => console.log(`http://localhost:${port}`));
