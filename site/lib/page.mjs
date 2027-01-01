@@ -59,10 +59,11 @@ main { display: grid; grid-template-columns: var(--names) auto; column-gap: calc
 .frame, .frame * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
 .frame { touch-action: pan-y pinch-zoom; }
 /* Until the photograph is there, the empty frame breathes. It has begun to already, so that it is seen in a short wait,
-   and holds its breath once the photograph is over it. Nothing waits for it. */
-.frame::before { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: 0; animation: breathe 2.4s cubic-bezier(.45, 0, .55, 1) -.6s infinite alternate; }
+   and holds its breath once the photograph is over it. Nothing waits for it. It goes from the frame's own colour a little
+   further towards the ink, which is the way that colour already lies from the page's: never nearer to it, nor of another hue. */
+.frame::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0; animation: breathe 2.4s cubic-bezier(.45, 0, .55, 1) -.6s infinite alternate; }
 .frame:has(#photo.in)::before { animation-play-state: paused; }
-@keyframes breathe { to { opacity: .13; } }
+@keyframes breathe { to { opacity: .1; } }
 #photo { display: block; position: relative; opacity: 0; transition: opacity .7s cubic-bezier(.2, .6, .2, 1); }
 #photo.in { opacity: 1; }
 #photo.away { visibility: hidden; }
