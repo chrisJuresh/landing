@@ -112,7 +112,8 @@ async function take({ send, heard }, name) {
     while (age() < LONGEST && !(loaded && age() > least && !fetching() && Date.now() - heardAt > QUIET)) await wait(200);
   };
   try {
-    await Promise.all([tab("Page.enable"), tab("Network.enable"), tab("Emulation.setFocusEmulationEnabled", { enabled: true })]);
+    await Promise.all([tab("Page.enable"), tab("Network.enable"), tab("Emulation.setFocusEmulationEnabled", { enabled: true }),
+      tab("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] })]); // whatever the computer is set to
     heard.add(hear);
     await look(Object.values(WINDOWS)[0]);
     if (html) {
