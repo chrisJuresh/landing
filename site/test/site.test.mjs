@@ -9,7 +9,7 @@ import { lattice, mark } from "../lib/mark.mjs";
 import { address, page, tall } from "../lib/page.mjs";
 import { differ, fitting } from "../lib/previews.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
-import { greet } from "../lib/from.mjs";
+import { body, greet } from "../lib/from.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
 import { SMALL } from "../lib/stored.mjs";
 
@@ -184,6 +184,12 @@ test("a copy made from the smaller one stored has the same size and the same mar
   assert.ok(Math.abs(like(a, c)) < 0.2, `another's: ${like(a, c)}`);
 });
 
+test("what is asked is understood however a browser sends it", async () => {
+  const parts = (text) => ({ async *[Symbol.asyncIterator]() { yield text; } });
+  for (const request of [{ body: { a: 1 } }, { body: '{"a":1}' }, parts('{"a":1}')]) assert.deepEqual(await body(request), { a: 1 });
+  await assert.rejects(body({ body: "no" }));
+});
+
 test("one address answers for the page, a photograph and several, and the photograph is made from what was started on", async (t) => {
   process.env.LANDING_KEY = master.toString("base64");
   const { default: answer } = await import("../api/index.js"), { expect } = await import("../lib/stored.mjs"), { photos } = await import("../lib/photos.mjs");
@@ -207,6 +213,18 @@ test("one address answers for the page, a photograph and several, and the photog
   assert.equal(JSON.parse((await ask("POST", { upright: 2 })).bytes).photos.length, 2);
   assert.equal((await ask("POST", { view: "nonsense", width: 600 })).status, 400);
   assert.equal((await ask("POST", {})).status, 400);
+  for (const [across, high] of [[824, 1812], [1920, 1080], [5120, 2880], [200, 150]]) {
+    const filled = await ask("POST", { fill: [across, high] }), load = JSON.parse(filled.headers["x-load"]), [w, h] = filled.headers["x-size"].split("x").map(Number);
+    assert.equal(filled.status, 200);
+    assert.equal(load.w > load.h, across > high, "of the window's shape");
+    assert.ok(Math.max(w, h) <= SMALL, "from the copy that comes quickly");
+    const { width, height } = await sharp(open(createHash("sha256").update(Buffer.from(load.seed, "base64")).digest(), filled.bytes)).metadata();
+    assert.deepEqual([width, height], [w, h].map((side) => Math.ceil(side / TILE) * TILE), "the size it was said to be");
+    const again = await ask("POST", { view: load.view, width: 900 });
+    assert.equal(again.headers["x-size"], `900x${Math.round((900 * load.h) / load.w)}`, "and by its view at another");
+  }
+  for (const fill of [[1], [0, 5], ["a", 2], 7, [1, null]]) assert.equal((await ask("POST", { fill })).status, 400);
+  assert.equal((await ask("POST", { fill: [800, 600] }, { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" })).status, 403);
   assert.equal((await ask("POST", { view: load.view, width: 600 }, { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" })).status, 403);
   assert.equal((await ask("OPTIONS", null, { origin: "https://photo.chrisj.uk", "sec-fetch-site": "cross-site" })).status, 204);
 });

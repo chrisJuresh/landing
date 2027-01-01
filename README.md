@@ -106,9 +106,12 @@ What is left then is the original, at full size and with its commitment dated by
 
 ## The photos app's sign-in page
 
-`/api/views` gives photo.chrisj.uk and gallery.chrisj.uk, and no other site, up to six photographs of
-one shape for their sign-in page, which then asks `/api/photo` for each. `ui/src/login/photos.js` in the
-photos project puts them together as the page here does, so a change to either answer, to `x-size`, to
+photo.chrisj.uk and gallery.chrisj.uk, and no other site, may have a photograph for their sign-in page. It
+says how large its window is (`fill`), and `/api/photo` answers with one that fills it and, in `x-load`, with
+what is needed to put it together and to ask for a larger copy. It is one request, sent as text, as a
+browser asks for leave before it sends anything else to another site. `/api/views` gives up to six of one
+shape, each then asked for by its view. `ui/src/login/photos.js` in the photos project puts them together as
+the page here does, so a change to either answer, to `x-load`, to `x-size`, to
 `lib/shuffle.mjs` or to how a picture is sealed has to be made there too, or that page shows none.
 
 ## Working on it
