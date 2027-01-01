@@ -71,8 +71,9 @@ def main() -> None:
     files = [a for a in sys.argv[1:] if a != "--never"]
     if not files:
         raise SystemExit(__doc__)
-    made, key = build.held(), trace.master()
-    photos = [p for p in library.photos() if p.sha in made]
+    key = trace.master()
+    shown = set(build.PROOF.read_text().split())  # ever, not only now: a copy outlives the photograph's time here
+    photos = [p for p in library.files() if build.commitment(p.sha, key) in shown]
     for file in files:
         rgb = np.asarray(ImageOps.exif_transpose(Image.open(file)).convert("RGB"))
         bits, odds = pixelseal.detect(rgb)
