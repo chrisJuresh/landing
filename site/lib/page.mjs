@@ -13,17 +13,16 @@ const link = (name) => name.startsWith("/")
 // films.chrisj.uk over that of demo.films.chrisj.uk, in this font. Another demo needs its own number here.
 const FIT = { films: 0.6897, photo: 0.7023 };
 const demoOf = (name) => `demo.${name}`;
-// One that is not in sites.json is not there yet: it is grey, and a link that goes nowhere.
-const demo = (name, sites) => !FIT[name] ? "" : `<div class="demo ${name}">${sites.includes(demoOf(name)) ? link(demoOf(name))
-  : `<a role="link" aria-disabled="true" title="Not there yet"><span>${demoOf(name)}</span><span>.${HOST}</span></a>`}</div>`;
+const shows = (name, sites) => FIT[name] && sites.includes(demoOf(name));
+const demo = (name, sites) => shows(name, sites) ? `<div class="demo ${name}">${link(demoOf(name))}</div>` : "";
 const listed = (sites) => sites.filter((name) => !Object.keys(FIT).some((of) => name === demoOf(of) && sites.includes(of)));
 // The names from the top down, each demo after its site.
-const down = (sites) => listed(sites).flatMap((name) => FIT[name] && sites.includes(demoOf(name)) ? [name, demoOf(name)] : [name]);
+const down = (sites) => listed(sites).flatMap((name) => shows(name, sites) ? [name, demoOf(name)] : [name]);
 const list = (sites) => listed(sites).map((name) => `<li>${link(name)}${demo(name, sites)}</li>`).join("\n");
 // How tall the list is in its own type, where a line of it is `line` tall: nobody should have to scroll, so the type and
 // the photograph are made to fit what there is. One with a demo is PAIR for each line, and ROOM above and below the two.
 const ROOM = 0.22, PAIR = 1.16;
-export const tall = (sites, line) => listed(sites).reduce((sum, name) => sum + (FIT[name] ? 2 * ROOM + PAIR * (1 + FIT[name]) : line), 0).toFixed(3);
+export const tall = (sites, line) => listed(sites).reduce((sum, name) => sum + (shows(name, sites) ? 2 * ROOM + PAIR * (1 + FIT[name]) : line), 0).toFixed(3);
 
 // While a website is pointed at, its preview takes the photograph's place. They are fetched once the list is pointed at.
 // With a finger it is the photograph that is swiped to them: ./swipe.mjs.
@@ -68,8 +67,6 @@ a { display: block; width: max-content; margin-left: auto; color: inherit; text-
 li:has(.demo) { padding: ${ROOM}em 0; line-height: ${PAIR}; }
 ${Object.entries(FIT).map(([name, fit]) => `.demo.${name} { font-size: ${fit}em; }`).join(" ")}
 a:not(.path) span:last-child, .path span:first-child { opacity: .68; transition: opacity .2s; }
-a[aria-disabled] { color: color-mix(in oklab, var(--ink) 36%, var(--field)); cursor: default; }
-a[aria-disabled] span { opacity: 1 !important; }
 a[href]:hover, a:focus-visible, a[aria-current] { color: var(--accent); }
 a[href]:hover span, a:focus-visible span, a[aria-current] span { opacity: 1 !important; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

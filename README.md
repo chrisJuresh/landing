@@ -15,7 +15,7 @@ pets and anything private.
 | `site/` | The page and its two functions, on Vercel. |
 | `store/` | One encrypted file for each photograph, on a second Vercel project. Not in git. |
 | `private/` | The key, the models, what the checks found. Not in git, and not anywhere else. |
-| `site/sites.json` | The websites listed. A demo is shown under its site, and demo.photo in grey until it is added here. |
+| `site/sites.json` | The websites listed. A demo is shown under its site. |
 | `site/previews/` | A picture of each website in the four shapes photographs come in, large enough for a 4K screen and in a smaller copy for the others, to take the photograph's place while its name is pointed at. Not in git. GitHub takes them every hour and, when one looks different, publishes them at chrisjuresh.github.io/landing, where the page finds them (`.github/workflows/previews.yml`). `npm run previews` in `site/` takes them here, and `npm run previews cs2` takes one. `SHOWN` in `site/tools/previews.mjs` says what stands for a website whose first page is not it: the photos app's is the picture the portfolio is showing, which the portfolio's own workflow films. |
 | `site/vercel.json` | What is served where. This project has chrisj.uk, and passes every address that is not its own on to the [portfolio](https://github.com/chrisJuresh/portfolio), which is how chrisj.uk/portfolio is still there. |
 | `commitments.txt` | A salted hash of every original, published to prove a date. |
