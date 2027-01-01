@@ -81,14 +81,14 @@ test("only this page and the two named may ask", () => {
   assert.equal(ask("GET", { "sec-fetch-site": "same-origin" }), 405);
 });
 
-test("a demo goes under its site, and is no link until it is listed", () => {
+test("a demo goes under its site, and is not there until it is listed", () => {
   const items = (sites) => page({ photo: { field: "#000", ink: "#fff", accent: "#f00", w: 3, h: 2 }, sites }).match(/<li>.*?<\/li>/gs);
   const [cs2, films, photo, ...more] = items(["cs2", "demo.films", "films", "photo"]);
   assert.equal(more.length, 0);
   assert.doesNotMatch(cs2, /demo/);
   assert.match(films, /href="https:\/\/films\.chrisj\.uk\/".*href="https:\/\/demo\.films\.chrisj\.uk\/"/s);
-  assert.match(photo, /href="https:\/\/photo\.chrisj\.uk\/".*aria-disabled="true"/s);
-  assert.doesNotMatch(photo, /href="[^"]*demo\.photo/);
+  assert.match(photo, /href="https:\/\/photo\.chrisj\.uk\/"/);
+  assert.doesNotMatch(photo, /demo/); // it is not in sites.json, so nothing says there is one
   assert.match(items(["photo", "demo.photo"])[0], /href="https:\/\/demo\.photo\.chrisj\.uk\/"/);
   assert.match(items(["demo.films"])[0], /href="https:\/\/demo\.films\.chrisj\.uk\/"/); // its site gone, it is still listed
 });
@@ -156,6 +156,16 @@ test("every photograph can come up, better moments oftener, and a long burst not
 
 test("the height of the list counts a demo with its site, and not again", () => {
   assert.equal(Number(tall(["cs2", "rcr"], 1.5)), 3);
-  assert.equal(Number(tall(["cs2", "demo.films", "films"], 1.5)), Number(tall(["cs2", "films"], 1.5)));
-  assert.ok(Math.abs(tall(["films"], 1.5) - (0.44 + 1.16 * 1.6897)) < 0.001);
+  assert.equal(Number(tall(["cs2", "films"], 1.5)), 3);
+  assert.ok(Math.abs(tall(["demo.films", "films"], 1.5) - (0.44 + 1.16 * 1.6897)) < 0.001);
+});
+
+test("everybody gets the previews, also those who come while they are being asked for, and the last ones stay if there is no answer", async (t) => {
+  const { previews } = await import("../lib/photos.mjs"), list = { cs2: { "3x2": "a.webp" } };
+  const asked = t.mock.method(globalThis, "fetch", () => new Promise((done) => setTimeout(() => done(Response.json(list)), 20)));
+  assert.deepEqual(await Promise.all([previews(0), previews(1), previews(2)]), [list, list, list]);
+  assert.equal(asked.mock.callCount(), 1);
+  asked.mock.mockImplementation(() => Promise.reject(new Error("away")));
+  assert.deepEqual(await previews(3_600_000), list);
+  assert.equal(asked.mock.callCount(), 2);
 });

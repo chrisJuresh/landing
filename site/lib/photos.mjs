@@ -11,13 +11,13 @@ export const STORE = process.env.STORE ?? "https://landing-store.vercel.app";
 // so the page asks which there are. Without an answer it goes on with those it knew of, or the photograph stays.
 export const PREVIEWS = process.env.PREVIEWS ?? "https://chrisjuresh.github.io/landing";
 const OFTEN = 300_000, PATIENCE = 1000;
-let known = {}, asked = -Infinity;
-export async function previews(now = Date.now()) {
-  if (now - asked < OFTEN) return known;
-  asked = now;
-  try {
-    const answer = await fetch(`${PREVIEWS}/previews.json`, { signal: AbortSignal.timeout(PATIENCE) });
-    if (answer.ok) known = await answer.json();
-  } catch {}
+let known = Promise.resolve({}), asked = -Infinity;
+export function previews(now = Date.now()) {
+  if (now - asked >= OFTEN) {
+    asked = now;
+    const before = known;
+    known = fetch(`${PREVIEWS}/previews.json`, { signal: AbortSignal.timeout(PATIENCE) }) // everybody who comes meanwhile waits for it too
+      .then((answer) => answer.ok ? answer.json() : before).catch(() => before);
+  }
   return known;
 }
