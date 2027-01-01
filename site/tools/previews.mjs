@@ -175,8 +175,8 @@ const profile = mkdtempSync(join(tmpdir(), "previews-")), browser = await chrome
 let taken = 0;
 try {
   for (const name of sites) if (before[name]) now[name] = before[name]; // stays if this one is not asked for, or cannot be had
-  const left = asked.length ? [...asked] : [...sites];
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  const all = asked.length ? asked : sites, alone = (name) => Boolean(SHOWN[name]?.still); // a slow one to draw would hold the others up
+  for (const [left, atOnce] of [[all.filter((name) => !alone(name)), AT_ONCE], [all.filter(alone), 1]]) await Promise.all(Array.from({ length: atOnce }, async () => {
     for (let name; (name = left.shift());) try {
       const began = Date.now();
       const files = {}, said = [];
