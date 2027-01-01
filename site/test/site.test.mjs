@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import sharp from "sharp";
-import { choose, odds } from "../lib/choose.mjs";
+import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
+import { greet } from "../lib/from.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
 
 const master = randomBytes(32), id = "a".repeat(32);
@@ -51,6 +52,31 @@ test("a copy can be marked at any width", async () => {
     const points = lattice(master, id, fw, fh, 5);
     for (let w = 320; w < 900; w += 11) { const h = Math.round((fh * w) / fw); await mark(Buffer.alloc(w * h * 3, 120), w, h, points); }
   }
+});
+
+test("several are of the shape asked for, from as many moments, and fewer when there are no more", () => {
+  const list = Array.from({ length: 300 }, (_, i) => ({ id: `p${i}`, moment: i >> 2, score: i % 3, w: [900, 600, 2000, 600][i % 4], h: [600, 900, 600, 600][i % 4] }));
+  for (const [name, [least, most]] of Object.entries(SHAPES)) {
+    const got = several(odds(list), SHAPES[name], 6);
+    assert.equal(new Set(got.map((p) => p.moment)).size, 6);
+    assert.ok(got.every((p) => p.w / p.h >= least && p.w / p.h <= most));
+  }
+  assert.equal(several(odds(list.slice(0, 8)), SHAPES.wide, 6).length, 2);
+  assert.deepEqual(several([], SHAPES.wide, 6), []);
+});
+
+test("photographs of one load share its seed and its second, and each view opens its own", () => {
+  const load = begin(master, "first"), next = resume(master, begin(master, "second", load).view);
+  assert.deepEqual([next.id, next.second, next.seed], ["second", load.second, load.seed]);
+});
+
+test("only this page and the two named may ask", () => {
+  const ask = (method, headers) => { let status; const got = greet({ method, headers }, { writeHead(s) { status = s; return this; }, end() {} }); return status ?? got["access-control-allow-origin"] ?? "same"; };
+  assert.equal(ask("POST", { "sec-fetch-site": "same-origin", origin: "https://chrisj.uk" }), "same");
+  assert.equal(ask("POST", { "sec-fetch-site": "same-site", origin: "https://photo.chrisj.uk" }), "https://photo.chrisj.uk");
+  assert.equal(ask("OPTIONS", { origin: "https://gallery.chrisj.uk" }), 204);
+  for (const origin of ["https://evil.example", "http://photo.chrisj.uk", "https://photo.chrisj.uk.evil.example", "https://cs2.chrisj.uk", "null"]) assert.equal(ask("POST", { host: "chrisj.uk", origin }), 403);
+  assert.equal(ask("GET", { "sec-fetch-site": "same-origin" }), 405);
 });
 
 test("a view comes back as it went, and not when changed, forged or old", () => {

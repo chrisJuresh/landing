@@ -18,3 +18,4 @@ User-agent: Omgilibot
 User-agent: img2dataset
 Disallow: /$
 Disallow: /api/photo
+Disallow: /api/views

@@ -6,9 +6,9 @@ import { EPOCH } from "./mark.mjs";
 
 export const LASTS = 6 * 3600; // for a window made larger later; every answer carries the first load's mark
 
-export function begin(master, id, now = Date.now()) {
-  const seed = randomBytes(32), second = Math.floor(now / 1000) - EPOCH;
-  return { seed, view: seal(derive(master, "view"), JSON.stringify([id, second, seed.toString("base64")])).toString("base64url") };
+// `load` is an earlier one's { seed, second }, for several photographs on one page.
+export function begin(master, id, { seed, second } = { seed: randomBytes(32), second: Math.floor(Date.now() / 1000) - EPOCH }) {
+  return { seed, second, view: seal(derive(master, "view"), JSON.stringify([id, second, seed.toString("base64")])).toString("base64url") };
 }
 
 export function resume(master, view, now = Date.now()) {

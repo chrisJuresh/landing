@@ -80,7 +80,8 @@ def build(photos: list[library.Photo], *, make: bool = True) -> tuple[int, int]:
                     print(f"made {done} of {len(todo)}, {done / (time.time() - began):.1f}/s", flush=True)
     for photo in photos:  # the colours by themselves, so that a new idea of them needs no new pictures
         if photo.sha in made and made[photo.sha].get("scheme") != colour.VERSION and photo.preview.exists():
-            made[photo.sha] |= colour.scheme(gate.read(photo.preview)[:, :, ::-1]) | {"scheme": colour.VERSION}
+            rgb = gate.read(photo.preview)[:, :, ::-1]
+            made[photo.sha] |= colour.scheme(rgb) | {"colour": colour.average(rgb), "scheme": colour.VERSION}
     wanted = {p.sha for p in photos}
     made = {sha: info for sha, info in made.items() if sha in wanted}
     keep, dropped = {info["id"] for info in made.values()}, 0
