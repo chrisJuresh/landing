@@ -2,10 +2,10 @@ import { plan, TILE } from "./shuffle.mjs";
 import { client } from "./client.mjs";
 
 const HOST = "chrisj.uk";
-const site = (name) => {
-  const full = name ? `${name}.${HOST}` : HOST;
-  return `<li><a href="https://${full}/"><span>${name}</span><span><i${name ? "" : " class=none"}>.</i>${HOST}</span></a></li>`;
-};
+// "cs2" is cs2.chrisj.uk, and "/portfolio" is chrisj.uk/portfolio.
+const site = (name) => name.startsWith("/")
+  ? `<li><a class="path" href="https://${HOST}${name}"><span>${HOST}</span><span>${name}</span></a></li>`
+  : `<li><a href="https://${name}.${HOST}/"><span>${name}</span><span>.${HOST}</span></a></li>`;
 
 export const page = ({ photo, sites, view, seed, nonce, store }) => `<!doctype html>
 <html lang="en">
@@ -32,19 +32,17 @@ main { display: grid; grid-template-columns: var(--names) auto; column-gap: calc
 #photo.in { opacity: 1; }
 #photo.away { visibility: hidden; }
 .cover { position: absolute; inset: 0; }
-ul { list-style: none; padding: 0; }
+ul { list-style: none; padding: 0; width: max-content; max-width: 100%; }
 a { display: grid; grid-template-columns: 5.7em auto; color: inherit; text-decoration: none; width: max-content; max-width: 100%; border-radius: 2px; }
 a span:first-child { text-align: right; }
-a span:last-child { opacity: .68; transition: opacity .2s; }
-li:first-child a span:last-child { opacity: 1; }
-.none { visibility: hidden; }
-i { font-style: normal; }
+.path { display: block; width: auto; text-align: right; }
+a:not(.path) span:last-child, .path span:first-child { opacity: .68; transition: opacity .2s; }
 a:hover, a:focus-visible { color: var(--accent); }
-a:hover span:last-child, a:focus-visible span:last-child { opacity: 1; }
+a:hover span, a:focus-visible span { opacity: 1 !important; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  body { padding: 0 0 calc(var(--edge) * 1.5); }
-  main { grid-template-columns: auto; place-content: start center; row-gap: calc(var(--edge) * 1.6); --size: clamp(19px, 5.2vw, 34px); font-size: var(--size); }
+  body { padding: 0 0 calc(var(--edge) * 1.2); }
+  main { grid-template-columns: auto; place-content: start center; row-gap: calc(var(--edge) * 1.3); line-height: 1.35; --size: clamp(19px, 5.2vw, 34px); font-size: var(--size); }
   .frame { order: -1; width: min(100vw, 72svh * var(--ratio)); justify-self: center; }
   nav { justify-self: center; }
 }

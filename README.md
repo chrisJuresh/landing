@@ -16,6 +16,7 @@ pets and anything private.
 | `store/` | One encrypted file for each photograph, on a second Vercel project. Not in git. |
 | `private/` | The key, the models, what the checks found. Not in git, and not anywhere else. |
 | `site/sites.json` | The websites listed. |
+| `site/vercel.json` | What is served where. This project has chrisj.uk, and passes every address that is not its own on to the [portfolio](https://github.com/chrisJuresh/portfolio), which is how chrisj.uk/portfolio is still there. |
 | `commitments.txt` | A salted hash of every original, published to prove a date. |
 
 `pipeline/sync.py` does all of it, every hour, from Windows' Task Scheduler: a photograph added to

@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 
-# The photograph is not for training anything.
+# The photograph is not for training anything. The rest of chrisj.uk is the portfolio, and is open.
 User-agent: GPTBot
 User-agent: ChatGPT-User
 User-agent: Google-Extended
@@ -16,4 +16,5 @@ User-agent: Diffbot
 User-agent: ImagesiftBot
 User-agent: Omgilibot
 User-agent: img2dataset
-Disallow: /
+Disallow: /$
+Disallow: /api/photo
