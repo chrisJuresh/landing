@@ -4,15 +4,14 @@ import { lattice, mark } from "./mark.mjs";
 import { plan, TILE } from "./shuffle.mjs";
 
 export const LEAST = 320, MOST = 2560;
-// A second copy is stored for phones and small windows, this much on its long edge: starting from it takes a sixth of the time.
-export const SMALL = 1600, smaller = (id) => `${id}-small`;
 // Full colour, always: at half of it the tiles, which lie beside strangers, bleed into each other and leave a grid.
 const QUALITY = [91, 86, 80, 70];
 const HEAVIEST = 4_200_000; // Vercel cuts an answer off at 4.5 MB
 
-// `seed` null leaves the picture whole, for the tests. `full` is the photograph's own size, when `stored` is the smaller copy.
-export async function deliver(stored, { master, id, second, width, seed, full }) {
-  const picture = sharp(stored);
+// `from` is a file, or one already decoded and its `raw` size. `seed` null leaves the picture whole, for the tests. `full` is
+// the photograph's own size, when `from` is the smaller copy.
+export async function deliver({ data, raw }, { master, id, second, width, seed, full }) {
+  const picture = sharp(data, raw && { raw });
   const { w: fw, h: fh } = full ?? await picture.metadata().then(({ width: w, height: h }) => ({ w, h }));
   const w = Math.min(fw, Math.max(LEAST, Math.round(width))), h = Math.round((fh * w) / fw);
   const rgb = await picture.resize(w, h, { fit: "fill", kernel: "lanczos3" }).removeAlpha().toColourspace("srgb").raw().toBuffer();

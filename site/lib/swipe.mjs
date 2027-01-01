@@ -2,6 +2,8 @@
 // A finger across the photograph goes on to the next website's preview, or back to the one before, round and round, and
 // the name of the website that is showing is lit. The photograph itself is the first, with no name.
 export function swipe() {
+  for (const kind of ["pointerdown", "pointermove"]) addEventListener(kind, (e) => document.documentElement.classList.toggle("finger", e.pointerType !== "mouse"), true);
+  if (matchMedia("(hover: none)").matches) document.documentElement.classList.add("finger");
   const frame = document.querySelector(".frame"), slides = [document.getElementById("photo"), ...frame.querySelectorAll(".preview")];
   const many = slides.length, SLOP = 8, FAR = 0.2, FAST = 0.35, TAKES = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280;
   if (many < 2) return;
@@ -53,15 +55,17 @@ export function swipe() {
     const x = e.clientX - finger.x, [began, from] = finger.last[0], speed = (e.clientX - from) / Math.max(1, e.timeStamp - began);
     const on = e.type === "pointerup" && Math.sign(x) === -beside.side && (Math.abs(x) > finger.width * FAR || Math.abs(speed) > FAST) && speed * x >= 0;
     const old = on ? now : beside.n, next = on ? beside.n : now;
-    light(next);
+    const lit = setTimeout(light, TAKES / 4, next); // by then the one it names is most of what is seen
     frame.offsetWidth; // so that it goes on from where the finger left it
     move(on ? -beside.side * finger.width : 0, TAKES || 1);
     const timer = setTimeout(() => finish(), TAKES);
     finish = () => {
       clearTimeout(timer);
+      clearTimeout(lit);
       finger = beside = finish = null;
       if (old !== next) hide(old);
       now = next;
+      light(now);
       slides[now].style.transition = slides[now].style.transform = "";
       ready();
     };

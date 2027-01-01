@@ -5,12 +5,12 @@
   "outputDirectory": "public",
   "regions": ["lhr1"],
   "functions": {
-    "api/index.js": { "memory": 1024, "maxDuration": 10, "includeFiles": "{data/photos.json,sites.json}" },
-    "api/photo.js": { "memory": 2048, "maxDuration": 20, "includeFiles": "{data/photos.json,sites.json}" },
-    "api/views.js": { "memory": 1024, "maxDuration": 10, "includeFiles": "{data/photos.json,sites.json}" }
+    "api/index.js": { "memory": 2048, "maxDuration": 20, "includeFiles": "{data/photos.json,sites.json}" }
   },
   "rewrites": [
     { "source": "/", "destination": "/api/index" },
+    { "source": "/api/photo", "destination": "/api/index" },
+    { "source": "/api/views", "destination": "/api/index" },
     { "source": "/:path+", "destination": "https://portfolio-gray-rho-65.vercel.app/:path+" }
   ],
   "headers": [

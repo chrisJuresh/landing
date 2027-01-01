@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import test from "node:test";
 import sharp from "sharp";
 import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
-import { deliver, SMALL } from "../lib/deliver.mjs";
-import { open, seal } from "../lib/keys.mjs";
+import { deliver } from "../lib/deliver.mjs";
+import { derive, open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
 import { address, page, tall } from "../lib/page.mjs";
 import { differ, fitting } from "../lib/previews.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { greet } from "../lib/from.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
+import { SMALL } from "../lib/stored.mjs";
 
 const master = randomBytes(32), id = "a".repeat(32);
 
@@ -27,7 +28,7 @@ const pixels = (bytes) => sharp(bytes).raw().toBuffer({ resolveWithObject: true 
 for (const [w, h, width] of [[900, 600, 700], [600, 901, 333], [640, 512, 640]])
   test(`${w}×${h} at ${width} goes back together as it was`, async () => {
     const stored = await made(w, h), seed = randomBytes(32), about = { master, id, second: 12345, width };
-    const whole = await deliver(stored, { ...about, seed: null }), mixed = await deliver(stored, { ...about, seed });
+    const whole = await deliver({ data: stored }, { ...about, seed: null }), mixed = await deliver({ data: stored }, { ...about, seed });
     const a = await pixels(whole.bytes), b = await pixels(mixed.bytes), [W, H] = [mixed.width, mixed.height];
     const across = Math.ceil(W / TILE), { place, turn } = plan(seed, across * Math.ceil(H / TILE));
     let off = 0, straight = 0;
@@ -125,6 +126,7 @@ test("a picture counts as different only when more of it is than a page changes 
   assert.equal(await differ(plain, plain), 0);
   assert.equal(await differ(plain, await at(12)), 0);
   assert.ok(await differ(plain, await at(60)) > 0);
+  assert.ok(await differ(plain, await at(12), 0) > 0, "on a card drawn here, anything counts");
 });
 
 test("a view comes back as it went, and not when changed, forged or old", () => {
@@ -174,10 +176,37 @@ test("a copy made from the smaller one stored has the same size and the same mar
   const w = 2560, h = 1920, about = { master, id, second: 1000, width: 900, seed: null };
   const whole = await sharp({ create: { width: w, height: h, channels: 3, background: "#777" } }).jpeg({ quality: 95 }).toBuffer();
   const little = await sharp(whole).resize(SMALL, SMALL, { fit: "inside" }).jpeg({ quality: 93 }).toBuffer();
-  const [one, other, bare] = await Promise.all([deliver(whole, about), deliver(little, { ...about, full: { w, h } }), deliver(little, { ...about, id: "another", full: { w, h } })]);
+  const [one, other, bare] = await Promise.all([deliver({ data: whole }, about), deliver({ data: little }, { ...about, full: { w, h } }), deliver({ data: little }, { ...about, id: "another", full: { w, h } })]);
   assert.deepEqual([other.width, other.height], [one.width, one.height]);
   const [a, b, c] = await Promise.all([one, other, bare].map(async ({ bytes }) => [...await sharp(bytes).greyscale().raw().toBuffer()].map((v) => v - 119)));
   const like = (p, q) => p.reduce((sum, v, i) => sum + v * q[i], 0) / Math.sqrt(p.reduce((sum, v) => sum + v * v, 0) * q.reduce((sum, v) => sum + v * v, 0));
   assert.ok(like(a, b) > 0.4, `alike: ${like(a, b)}`);
   assert.ok(Math.abs(like(a, c)) < 0.2, `another's: ${like(a, c)}`);
+});
+
+test("one address answers for the page, a photograph and several, and the photograph is made from what was started on", async (t) => {
+  process.env.LANDING_KEY = master.toString("base64");
+  const { default: answer } = await import("../api/index.js"), { expect } = await import("../lib/stored.mjs"), { photos } = await import("../lib/photos.mjs");
+  const [photo] = photos.values(), picture = await sharp({ create: { width: 1200, height: Math.round((1200 * photo.h) / photo.w), channels: 3, background: "#777" } }).resize(SMALL, SMALL, { fit: "inside" }).jpeg().toBuffer();
+  let fetched = [];
+  t.mock.method(globalThis, "fetch", async (url) => { fetched.push(String(url)); const id = /\/s\/(\w+)/.exec(url)?.[1]; return id ? new Response(seal(derive(master, "photo", id), picture)) : new Response("{}"); });
+  const ask = async (method, sent, headers = { "sec-fetch-site": "same-origin" }) => {
+    const said = {}, request = { method, url: "/", headers, async *[Symbol.asyncIterator]() { yield JSON.stringify(sent); } };
+    await answer(request, { writeHead(status, more) { Object.assign(said, { status, headers: more }); return this; }, end(bytes) { said.bytes = bytes; } });
+    return said;
+  };
+  const home = await ask("GET");
+  assert.equal(home.status, 200);
+  assert.match(home.bytes, /^<!doctype html>/i);
+  await expect(photo.id);
+  fetched = [];
+  const load = begin(master, photo.id), made = await ask("POST", { view: load.view, width: 600 });
+  assert.equal(made.status, 200);
+  assert.deepEqual(fetched, [], "it was fetched already");
+  assert.equal((await sharp(open(createHash("sha256").update(load.seed).digest(), made.bytes)).metadata()).format, "jpeg");
+  assert.equal(JSON.parse((await ask("POST", { upright: 2 })).bytes).photos.length, 2);
+  assert.equal((await ask("POST", { view: "nonsense", width: 600 })).status, 400);
+  assert.equal((await ask("POST", {})).status, 400);
+  assert.equal((await ask("POST", { view: load.view, width: 600 }, { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" })).status, 403);
+  assert.equal((await ask("OPTIONS", null, { origin: "https://photo.chrisj.uk", "sec-fetch-site": "cross-site" })).status, 204);
 });
