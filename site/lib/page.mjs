@@ -24,13 +24,13 @@ export const tall = (sites, line) => listed(sites).reduce((sum, name) => sum + (
 
 // While a website is pointed at, its preview takes the photograph's place. They are fetched once the list is pointed at.
 // `sizes` is at most what the frame's own width comes to, in what may be written there.
-const preview = (photo) => ({ file }, n) => `<img class="preview" id="p${n}" srcset="${widths(file).map(([name, w]) => `/previews/${name} ${w}w`).join(", ")}" sizes="min(100vw, ${Math.round((100 * photo.w) / photo.h)}vh)" alt="" loading="lazy" decoding="sync">`;
+const preview = (photo, from) => ({ file }, n) => `<img class="preview" id="p${n}" srcset="${widths(file).map(([name, w]) => `${from}/${name} ${w}w`).join(", ")}" sizes="min(100vw, ${Math.round((100 * photo.w) / photo.h)}vh)" alt="" loading="lazy" decoding="sync">`;
 const swap = ({ name }, n) => {
   const when = (state) => `main:has(a[href="${address(name)}"]:${state}) #p${n} { display: block; visibility: visible; z-index: 1; transition-delay: 0s; }`;
   return `@media (hover: hover) { ${when("hover")} }\n${when("focus-visible")}`;
 };
 
-export const page = ({ photo, sites, previews = {}, view, seed, nonce, store }) => {
+export const page = ({ photo, sites, previews = {}, from, view, seed, nonce, store }) => {
   const shown = sites.map((name) => ({ name, file: fitting(previews[name], photo) })).filter(({ file }) => file);
   return `<!doctype html>
 <html lang="en">
@@ -87,7 +87,7 @@ ${shown.map(swap).join("\n")}
 <nav aria-label="Sites"><ul>
 ${list(sites)}
 </ul></nav>
-${view ? `<div class="frame" role="img" aria-label="A photograph by Chris Juresh"><div id="photo"></div><div class="cover"></div>${shown.map(preview(photo)).join("")}</div>` : ""}
+${view ? `<div class="frame" role="img" aria-label="A photograph by Chris Juresh"><div id="photo"></div><div class="cover"></div>${shown.map(preview(photo, from)).join("")}</div>` : ""}
 </main>
 ${view ? `<script nonce="${nonce}">
 const plan = ${plan}, TILE = ${TILE};

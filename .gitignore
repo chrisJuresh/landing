@@ -1,6 +1,7 @@
 # Photographs, keys and anything made from them never go in git.
 private/
 site/data/
+site/previews/
 store/
 node_modules/
 .vercel/

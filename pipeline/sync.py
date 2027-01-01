@@ -4,10 +4,8 @@
     private/venv/Scripts/python.exe pipeline/sync.py --local    # the same, without publishing it
 
 A photograph appears here once it is in the gallery, has been published to the hosted site, and has
-come through every look in `gate`. One taken out of the gallery is taken off here. The previews of the
-websites are taken again each time, and published when one looks different; `wall` sees to the one of the
-photos app, which the portfolio shows as well. An hour with nothing new
-costs about a minute, most of it waiting for those pages. The disk with the originals is never woken for this: what needs it
+come through every look in `gate`. One taken out of the gallery is taken off here. An hour with
+nothing new costs a few seconds. The disk with the originals is never woken for this: what needs it
 waits for an hour in which it is awake, as it is whenever photographs are added.
 """
 
@@ -24,7 +22,6 @@ import sys
 from pathlib import Path
 
 import library
-import wall
 
 SAID = library.PRIVATE / "sync.json"
 QUIET = 0x08000000  # no console window
@@ -72,21 +69,9 @@ def digest(*paths) -> str:
 def code() -> list:
     """What the site and the pipeline are made of, less the photographs."""
     here = library.HERE
-    skip = {"node_modules", ".vercel", "data", "test", "tools"}
+    skip = {"node_modules", ".vercel", "data", "test", "tools", "previews"}
     return sorted(p for folder in ("site", "pipeline") for p in (here / folder).rglob("*")
                   if p.is_file() and p.suffix != ".pyc" and not p.name.startswith(".env") and not skip & set(p.relative_to(here).parts))
-
-
-def previews() -> None:
-    """Has the page show each website as it looks now. One that cannot be had keeps the picture it has."""
-    try:
-        done = subprocess.run([shutil.which("node"), "tools/previews.mjs"], cwd=library.HERE / "site", capture_output=True, text=True,
-                              encoding="utf8", errors="replace", creationflags=QUIET, timeout=600)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return say("the websites could not be looked at:", e)
-    for line in (done.stdout + done.stderr).splitlines():
-        if "looks as it did" not in line and line.strip():
-            say(line)
 
 
 def unfinished() -> str:
@@ -126,12 +111,6 @@ def main() -> None:
     if "--local" not in sys.argv and (left := unfinished()):
         return say("not committed, so nothing is published until it is:", ", ".join(line[3:] for line in left.splitlines()))
     before = json.loads(SAID.read_text()) if SAID.exists() else {}
-    if "--local" not in sys.argv:
-        try:
-            wall.refresh(say)
-        except (OSError, RuntimeError, subprocess.TimeoutExpired) as e:
-            say("the photo wall was not filmed again:", e)
-    previews()
     photos = library.photos()
     asked = hashlib.sha256("".join(sorted(p.sha for p in photos)).encode()).hexdigest() + digest(*code())
     if before.get("asked") == asked and not before.get("owed"):

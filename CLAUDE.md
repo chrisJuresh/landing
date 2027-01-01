@@ -32,7 +32,7 @@ A personal project. `README.md` says what it is and how it fits together; read i
 Every change gets its own worktree: see the `worktree-per-change` skill. A new one has no `private/`, `store/` or
 `site/data/`, so, with `<main>` for the main checkout:
 
-- In `site/`: `npm ci`, and copy `<main>/site/data/*.json` into `site/data/` (`<main>/site/public/previews/` too, if there).
+- In `site/`: `npm ci`, and copy `<main>/site/data/*.json` into `site/data/` (`<main>/site/previews/` too, if there).
 - To see the page, on a port of its own, without copying the key or the photographs:
   `LANDING_KEY="$(cat <main>/private/key)" STORE=https://landing-store.vercel.app PORT=89xx node dev.mjs`
 - Never link (junction or symlink) `private/` or `store/` into a worktree: removing the worktree could take the key with it.

@@ -1,10 +1,10 @@
 // Takes the pictures of each website that the page shows, in place of the photograph, when its name is pointed at:
-// npm run previews [name ...]. pipeline/sync.py does it every hour, so that they look as the websites do. Chrome takes
-// them, with no window and nobody signed in. One that looks as it did is left alone, so nothing is published for it.
-// Some have photographs in them, so they are not in git: public/previews/ has them, data/previews.json says which is whose.
+// npm run previews [name ...]. GitHub does it every hour (.github/workflows/previews.yml), so that they look as the
+// websites do. Chrome takes them, with no window and nobody signed in. One that looks as it did is left alone, and if all
+// of them do nothing is published. Some have photographs in them, so they are not in git: previews/ has them, and a list.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,7 @@ import { differ, LESS, small, TALL, WINDOWS } from "../lib/previews.mjs";
 const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const AT_ONCE = 4, LEAST = 4000, QUIET = 1500, ENDLESS = 5000, LONGEST = 20000;
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-const sites = JSON.parse(readFileSync(here("sites.json"))), LIST = here("data/previews.json"), FOLDER = here("public/previews");
+const sites = JSON.parse(readFileSync(here("sites.json"))), FOLDER = here("previews"), LIST = join(FOLDER, "previews.json");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const encode = (image, quality = 84) => image.webp({ quality, smartSubsample: true }).toBuffer();
 
@@ -150,9 +150,23 @@ const asked = process.argv.slice(2).map((word) => { // "portfolio" will do for "
   if (!name) throw new Error(`not in sites.json: ${word}`);
   return name;
 });
+mkdirSync(FOLDER, { recursive: true });
+if (process.env.PUBLISHED) { // those that are published now, where there are none yet to compare with
+  const get = (file) => fetch(`${process.env.PUBLISHED}/${file}`);
+  const list = await get("previews.json");
+  if (list.ok) {
+    const files = await list.json();
+    await Promise.all(Object.values(files).flatMap(Object.values).flatMap((file) => [file, small(file)]).map(async (file) => {
+      if (!/^[\w.-]+\.webp$/.test(file)) throw new Error(`not a preview: ${file}`);
+      const answer = await get(file);
+      if (answer.ok) writeFileSync(join(FOLDER, file), Buffer.from(await answer.arrayBuffer()));
+    }));
+    writeFileSync(LIST, JSON.stringify(files));
+  } else if (list.status !== 404) throw new Error(`the published list answered ${list.status}`);
+}
 const before = existsSync(LIST) ? JSON.parse(readFileSync(LIST)) : {}, now = {};
 const profile = mkdtempSync(join(tmpdir(), "previews-")), browser = await chrome(profile);
-mkdirSync(FOLDER, { recursive: true });
+let taken = 0;
 try {
   for (const name of sites) if (before[name]) now[name] = before[name]; // stays if this one is not asked for, or cannot be had
   const left = asked.length ? [...asked] : [...sites];
@@ -173,10 +187,10 @@ try {
         writeFileSync(join(FOLDER, small(files[shape])), await encode(sharp(bytes).resize(Math.round(width * LESS))));
       }
       now[name] = files;
+      taken++;
       console.log(name, `(${Math.round((Date.now() - began) / 1000)} s)`, said.length ? `looks different: ${said.join(", ")}` : "looks as it did");
     } catch (e) {
-      console.error(name, "was not taken:", e.message);
-      process.exitCode = 1;
+      console.error(process.env.GITHUB_ACTIONS ? "::warning::" : "", name, "was not taken:", e.message);
     }
   }));
 } finally {
@@ -184,4 +198,8 @@ try {
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 writeFileSync(LIST, JSON.stringify(now));
-for (const file of readdirSync(FOLDER)) if (!Object.values(now).flatMap(Object.values).some((kept) => file === kept || file === small(kept))) rmSync(join(FOLDER, file));
+// Those it replaces stay until the next time, for a page that was open before.
+const kept = new Set([now, before].flatMap((list) => Object.values(list).flatMap(Object.values)).flatMap((file) => [file, small(file)]));
+for (const file of readdirSync(FOLDER)) if (file.endsWith(".webp") && !kept.has(file)) rmSync(join(FOLDER, file));
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${JSON.stringify(now) !== JSON.stringify(before)}\n`);
+if (!taken) process.exitCode = 1;

@@ -95,10 +95,10 @@ test("a demo goes under its site, and is no link until it is listed", () => {
 
 test("a preview takes the photograph's place for its own site, and one with none leaves the photograph", () => {
   const colours = { field: "#000", ink: "#fff", accent: "#f00" }, previews = { "/portfolio": { "3x2": "a.3x2.1.webp" }, which: { "3x2": "w.3x2.1.webp", "3x4": "u.3x4.1.webp" } };
-  const html = page({ photo: { ...colours, w: 3, h: 4 }, sites: ["/portfolio", "new", "which"], previews, view: "v", seed: randomBytes(32), store: "https://store.example" });
+  const html = page({ photo: { ...colours, w: 3, h: 4 }, sites: ["/portfolio", "new", "which"], previews, from: "https://p.example", view: "v", seed: randomBytes(32), store: "https://store.example" });
   const frame = html.match(/<div class="frame".*<\/div>/)[0];
   assert.deepEqual([...frame.matchAll(/id="(p\d)" srcset="([^"]+)"/g)].map((m) => m.slice(1)),
-    [["p0", "/previews/a.3x2.1.s.webp 2100w, /previews/a.3x2.1.webp 3150w"], ["p1", "/previews/u.3x4.1.s.webp 1050w, /previews/u.3x4.1.webp 1575w"]]);
+    [["p0", "https://p.example/a.3x2.1.s.webp 2100w, https://p.example/a.3x2.1.webp 3150w"], ["p1", "https://p.example/u.3x4.1.s.webp 1050w, https://p.example/u.3x4.1.webp 1575w"]]);
   assert.match(html, /a\[href="https:\/\/which\.chrisj\.uk\/"\]:hover\) #p1 /);
   assert.doesNotMatch(html, /new\.chrisj\.uk\/"\]/);
   assert.equal(html.match(/<li>/g).length, 3);
