@@ -1,6 +1,8 @@
 """Does what a thief would to delivered copies, and says which of the three proofs outlive it.
 
-    python pipeline/attack.py [how many photographs] [width delivered]
+    python pipeline/attack.py [how many photographs] [width delivered] [phone]
+
+With `phone`, each is made from the smaller copy stored, as it is for a phone.
 """
 
 from __future__ import annotations
@@ -95,13 +97,14 @@ def forger():
     return lambda im, steps: it.get_watermark(im, it.optimize(im, net, num_steps=steps))[0]
 
 
-def stamp(stored: Path, to: Path, photo: str, second: int, width: int) -> dict:
-    out = subprocess.run(["node", "tools/stamp.mjs", stored, to, photo, str(second), str(width)], cwd=library.HERE / "site",
+def stamp(stored: Path, to: Path, photo: str, second: int, width: int, *full: int) -> dict:
+    out = subprocess.run(["node", "tools/stamp.mjs", stored, to, photo, str(second), str(width), *map(str, full)], cwd=Path(__file__).parents[1] / "site",
                          env=os.environ | {"LANDING_KEY": trace.KEY_FILE.read_text()}, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
 def main() -> None:
+    phone = sys.argv[-1] == "phone" and bool(sys.argv.pop())
     count, width = (int(v) for v in (*sys.argv[1:], *("3", "1600")[len(sys.argv) - 1:]))
     ok = build.held()
     photos = [p for p in library.photos() if p.sha in ok]
@@ -111,14 +114,15 @@ def main() -> None:
         for photo in photos:
             whole, name = pictures.original(photo), photo.sha[:12]
             path, copy = Path(folder) / name, Path(folder) / f"{name}.jpg"
-            path.write_bytes(pictures.stored(whole))
-            said = stamp(path, copy, name, SECOND, width)
+            avif, full = pictures.stored(whole), (whole.shape[1], whole.shape[0]) if phone else ()
+            path.write_bytes(pictures.smaller(avif) if phone else avif)
+            said = stamp(path, copy, name, SECOND, width, *full)
             print(name, whole.shape, f"stored {path.stat().st_size // 1000} kB, delivered", said, flush=True)
             im = Image.open(copy).convert("RGB")
             # Twelve loads averaged, which wears each one's own pattern down and leaves the other two.
             many = [im]
             for second in LOADS[1:]:
-                stamp(path, copy, name, second, width)
+                stamp(path, copy, name, second, width, *full)
                 many.append(Image.open(copy).convert("RGB"))
             mean = Image.fromarray(np.mean([np.asarray(m, np.float32) for m in many], 0).round().astype(np.uint8))
 

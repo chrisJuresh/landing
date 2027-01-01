@@ -49,7 +49,8 @@ one a nuisance to take, and makes it say where it came from.
 
 **A nuisance to take.** There is no image file of one at any address, but for the small ones to be seen in the previews of the portfolio and the photos app. The server makes each copy for one
 page load, at the size of that screen and no larger, cuts it into 64-pixel tiles, shuffles, mirrors
-and inverts them, and encrypts the result. The page puts it together on a canvas in a closed shadow
+and inverts them, and encrypts the result. It starts from one of two copies stored encrypted, whole or 1600 pixels long,
+whichever is enough: the smaller is read in a sixth of the time, and phones get theirs from it. The page puts it together on a canvas in a closed shadow
 root. A pixel from another origin is drawn on it first, so the browser itself refuses to let scripts
 read it back. Right-click, drag, save and print do nothing, and the screenshot shortcuts a browser can
 see hide the photograph.

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 import sharp from "sharp";
 import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
-import { deliver } from "../lib/deliver.mjs";
+import { deliver, SMALL } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
 import { address, page, tall } from "../lib/page.mjs";
@@ -168,4 +168,16 @@ test("everybody gets the previews, also those who come while they are being aske
   asked.mock.mockImplementation(() => Promise.reject(new Error("away")));
   assert.deepEqual(await previews(3_600_000), list);
   assert.equal(asked.mock.callCount(), 2);
+});
+
+test("a copy made from the smaller one stored has the same size and the same marks as one made from the whole", async () => {
+  const w = 2560, h = 1920, about = { master, id, second: 1000, width: 900, seed: null };
+  const whole = await sharp({ create: { width: w, height: h, channels: 3, background: "#777" } }).jpeg({ quality: 95 }).toBuffer();
+  const little = await sharp(whole).resize(SMALL, SMALL, { fit: "inside" }).jpeg({ quality: 93 }).toBuffer();
+  const [one, other, bare] = await Promise.all([deliver(whole, about), deliver(little, { ...about, full: { w, h } }), deliver(little, { ...about, id: "another", full: { w, h } })]);
+  assert.deepEqual([other.width, other.height], [one.width, one.height]);
+  const [a, b, c] = await Promise.all([one, other, bare].map(async ({ bytes }) => [...await sharp(bytes).greyscale().raw().toBuffer()].map((v) => v - 119)));
+  const like = (p, q) => p.reduce((sum, v, i) => sum + v * q[i], 0) / Math.sqrt(p.reduce((sum, v) => sum + v * v, 0) * q.reduce((sum, v) => sum + v * v, 0));
+  assert.ok(like(a, b) > 0.4, `alike: ${like(a, b)}`);
+  assert.ok(Math.abs(like(a, c)) < 0.2, `another's: ${like(a, c)}`);
 });
