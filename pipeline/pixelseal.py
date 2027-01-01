@@ -12,6 +12,7 @@ import hashlib
 import math
 import os
 import sys
+import threading
 
 import numpy as np
 import torch
@@ -21,6 +22,7 @@ import library
 OWNER = "Photograph © Chris Juresh, chrisj.uk. All rights reserved."
 BITS = np.unpackbits(np.frombuffer(hashlib.sha256(OWNER.encode()).digest(), np.uint8)).astype(np.float32)
 ROOM = 1.6e9  # bytes of the graphics card to be free before it is used, which needs 0.6
+ONE = threading.Lock()  # one picture at a time goes through the model
 VISIBILITY = 0.16  # the model's own default is 0.2
 
 
@@ -47,7 +49,8 @@ def _tensor(rgb: np.ndarray) -> torch.Tensor:
 @torch.inference_mode()
 def embed(rgb: np.ndarray) -> np.ndarray:
     """RGB in 0 to 255, back as floats so that rounding is left to whoever saves it."""
-    out = model().embed(_on(_tensor(rgb)), _on(torch.from_numpy(BITS)[None]), is_video=False)["imgs_w"].cpu()
+    with ONE:
+        out = model().embed(_on(_tensor(rgb)), _on(torch.from_numpy(BITS)[None]), is_video=False)["imgs_w"].cpu()
     return (out[0].permute(1, 2, 0).numpy() * 255).clip(0, 255)
 
 

@@ -11,7 +11,7 @@ import hmac
 import json
 import os
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -24,7 +24,7 @@ import trace
 STORE, LIST = library.HERE / "store", library.HERE / "site/data/photos.json"
 PROOF, MADE = library.HERE / "commitments.txt", library.PRIVATE / "made.json"
 GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
-WORKERS = 5
+WORKERS = 3  # threads: the models are then in memory once, where each process of its own took 5 GB
 
 
 def name(sha: str, key: bytes) -> str:
@@ -37,11 +37,8 @@ def commitment(sha: str, key: bytes) -> str:
 
 
 def one(photo: library.Photo) -> dict | None:
-    import torch
-
     import pictures
 
-    torch.set_num_threads(1)
     key = trace.master()
     try:
         whole = pictures.original(photo)
@@ -73,7 +70,7 @@ def build(photos: list[library.Photo], *, make: bool = True) -> tuple[int, int]:
     todo = [p for p in photos if p.sha not in made or made[p.sha]["id"] not in there] if make else []
     began, done = time.time(), 0
     if todo:
-        with ProcessPoolExecutor(min(WORKERS, len(todo))) as pool:
+        with ThreadPoolExecutor(min(WORKERS, len(todo))) as pool:
             for photo, info in zip(todo, pool.map(one, todo)):
                 if info:
                     made[photo.sha] = info
