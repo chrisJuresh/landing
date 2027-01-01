@@ -15,7 +15,7 @@ pets and anything private.
 | `site/` | The page and its two functions, on Vercel. |
 | `store/` | One encrypted file for each photograph, on a second Vercel project. Not in git. |
 | `private/` | The key, the models, what the checks found. Not in git, and not anywhere else. |
-| `site/sites.json` | The websites listed. |
+| `site/sites.json` | The websites listed. A demo is shown under its site, and demo.photos in grey until it is added here. |
 | `site/public/previews/` | Each of them in the four shapes photographs come in, to take the photograph's place while its name is pointed at. Not in git. `npm run previews` in `site/` of the main checkout, which is what gets published, takes them as a visitor who is not signed in would see them: run it after adding a website (`npm run previews cs2` for one), or when one has changed. |
 | `site/vercel.json` | What is served where. This project has chrisj.uk, and passes every address that is not its own on to the [portfolio](https://github.com/chrisJuresh/portfolio), which is how chrisj.uk/portfolio is still there. |
 | `commitments.txt` | A salted hash of every original, published to prove a date. |

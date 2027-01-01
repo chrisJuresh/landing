@@ -81,13 +81,25 @@ test("only this page and the two named may ask", () => {
   assert.equal(ask("GET", { "sec-fetch-site": "same-origin" }), 405);
 });
 
+test("a demo goes under its site, and is no link until it is listed", () => {
+  const items = (sites) => page({ photo: { field: "#000", ink: "#fff", accent: "#f00", w: 3, h: 2 }, sites }).match(/<li>.*?<\/li>/gs);
+  const [cs2, films, photos, ...more] = items(["cs2", "demo.films", "films", "photos"]);
+  assert.equal(more.length, 0);
+  assert.doesNotMatch(cs2, /demo/);
+  assert.match(films, /href="https:\/\/films\.chrisj\.uk\/".*href="https:\/\/demo\.films\.chrisj\.uk\/"/s);
+  assert.match(photos, /href="https:\/\/photos\.chrisj\.uk\/".*aria-disabled="true"/s);
+  assert.doesNotMatch(photos, /href="[^"]*demo\.photos/);
+  assert.match(items(["photos", "demo.photos"])[0], /href="https:\/\/demo\.photos\.chrisj\.uk\/"/);
+  assert.match(items(["demo.films"])[0], /href="https:\/\/demo\.films\.chrisj\.uk\/"/); // its site gone, it is still listed
+});
+
 test("a preview takes the photograph's place for its own site, and one with none leaves the photograph", () => {
   const colours = { field: "#000", ink: "#fff", accent: "#f00" }, previews = { "/portfolio": { "3x2": "a.webp" }, which: { "3x2": "w.webp", "3x4": "u.webp" } };
   const html = page({ photo: { ...colours, w: 3, h: 4 }, sites: ["/portfolio", "new", "which"], previews, view: "v", seed: randomBytes(32), store: "https://store.example" });
   const frame = html.match(/<div class="frame".*<\/div>/)[0];
-  assert.deepEqual([...frame.matchAll(/id="(p\d)" src="([^"]+)"/g)].map((m) => m.slice(1)), [["p0", "/previews/a.webp"], ["p2", "/previews/u.webp"]]);
-  assert.match(html, /li:nth-child\(3\) a:hover\) #p2 /);
-  assert.doesNotMatch(html, /#p1 /);
+  assert.deepEqual([...frame.matchAll(/id="(p\d)" src="([^"]+)"/g)].map((m) => m.slice(1)), [["p0", "/previews/a.webp"], ["p1", "/previews/u.webp"]]);
+  assert.match(html, /a\[href="https:\/\/which\.chrisj\.uk\/"\]:hover\) #p1 /);
+  assert.doesNotMatch(html, /new\.chrisj\.uk\/"\]/);
   assert.equal(html.match(/<li>/g).length, 3);
 });
 
