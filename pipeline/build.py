@@ -42,6 +42,25 @@ def proven() -> set[str]:
     return {line for path in (PUBLISHED, PROOF) if path.exists() for line in path.read_text().split()}
 
 
+def smaller(photo_id: str) -> str:
+    return f"{photo_id}-small"
+
+
+def _seal(file: str, photo_id: str, picture: bytes, key: bytes) -> None:
+    to, nonce = STORE / "s" / file, os.urandom(12)
+    part = to.with_suffix(".part")
+    part.write_bytes(nonce + AESGCM(trace.derive(key, "photo", photo_id)).encrypt(nonce, picture, None))
+    part.replace(to)
+
+
+def again(photo_id: str) -> None:
+    """The smaller copy of one that was stored before there were any. It is made from the stored one."""
+    import pictures
+
+    key, sealed = trace.master(), (STORE / "s" / photo_id).read_bytes()
+    _seal(smaller(photo_id), photo_id, pictures.smaller(AESGCM(trace.derive(key, "photo", photo_id)).decrypt(sealed[:12], sealed[12:], None)), key)
+
+
 def one(photo: library.Photo) -> dict | None:
     import pictures
 
@@ -51,12 +70,9 @@ def one(photo: library.Photo) -> dict | None:
     except Exception as error:  # a damaged file or a profile that does not fit: that one stays out and the rest go on
         print(photo.sha[:12], repr(error), flush=True)
         return None
-    photo_id, nonce = name(photo.sha, key), os.urandom(12)
-    sealed = nonce + AESGCM(trace.derive(key, "photo", photo_id)).encrypt(nonce, pictures.stored(whole), None)
-    to = STORE / "s" / photo_id
-    part = to.with_suffix(".part")
-    part.write_bytes(sealed)
-    part.replace(to)
+    photo_id, avif = name(photo.sha, key), pictures.stored(whole)
+    _seal(smaller(photo_id), photo_id, pictures.smaller(avif), key)
+    _seal(photo_id, photo_id, avif, key)
     h, w = whole.shape[:2]
     return {"id": photo_id, "w": w, "h": h}
 
@@ -90,7 +106,10 @@ def build(photos: list[library.Photo], *, make: bool = True) -> tuple[int, int]:
             made[photo.sha] |= colour.scheme(rgb) | {"colour": colour.average(rgb), "scheme": colour.VERSION}
     wanted = {p.sha for p in photos}
     made = {sha: info for sha, info in made.items() if sha in wanted}
-    keep, dropped = {info["id"] for info in made.values()}, 0
+    there = {p.name for p in (STORE / "s").iterdir()}
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(again, [i["id"] for i in made.values() if i["id"] in there and smaller(i["id"]) not in there]))
+    keep, dropped = {file for info in made.values() for file in (info["id"], smaller(info["id"]))}, 0
     for path in (STORE / "s").iterdir():
         if path.name not in keep:
             path.unlink()

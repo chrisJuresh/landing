@@ -9,6 +9,7 @@ from PIL import Image, ImageCms, ImageOps
 
 import library
 
+SMALL = 1600  # as in site/lib/deliver.mjs
 QUALITY = 86  # AVIF, 4:4:4: about 42 dB from what went in, before the delivery's own JPEG
 
 
@@ -23,6 +24,15 @@ def original(photo: library.Photo) -> np.ndarray:
     w, h = picture.size
     by = 2560 / max(w, h)
     return np.asarray(picture.resize((round(w * by), round(h * by)), Image.Resampling.LANCZOS))
+
+
+def smaller(avif: bytes) -> bytes:
+    """The stored copy again, smaller and as what decodes fastest, which is what a phone is served from."""
+    picture = Image.open(io.BytesIO(avif)).convert("RGB")
+    picture.thumbnail((SMALL, SMALL), Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=93, subsampling=0, optimize=True)
+    return out.getvalue()
 
 
 def stored(rgb: np.ndarray) -> bytes:

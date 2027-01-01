@@ -44,6 +44,7 @@ export const page = ({ photo, sites, previews = {}, from, view, seed, nonce, sto
 <title>${HOST}</title>
 <meta name="theme-color" content="${photo.field}">
 <link rel="preload" href="/names.woff2" as="font" type="font/woff2" crossorigin>
+${view ? `<link rel="preload" href="${store}/t.gif" as="image">` : ""}
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="${photo.field}" d="M0 0h16v16H0z"/><circle cx="8" cy="8" r="3" fill="${photo.accent}"/></svg>`)}">
 <style nonce="${nonce}">
 @font-face { font-family: Names; src: url(/names.woff2) format("woff2"); font-weight: 400 600; font-stretch: 75% 125%; font-display: block; }
