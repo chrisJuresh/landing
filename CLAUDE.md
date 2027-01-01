@@ -5,7 +5,8 @@ A personal project. `README.md` says what it is and how it fits together; read i
 ## Rules
 
 1. No photograph, key, or picture made from a photograph in git, a PR, an artifact or a log. `private/`, `store/` and
-   `site/data/` are ignored, and stay so.
+   `site/data/` are ignored, and stay so. The one exception is the owner's choice: the previews of the websites, which
+   GitHub publishes. A photograph seen in one has to carry the marks already, from the website it is on.
 2. The photos app (`C:\Users\Chris\Documents\photos`) and its databases are read, never written. Its `CLAUDE.md` holds
    for whatever is done with its photographs, except its hard rule 8: the owner decided that what comes through the
    checks here may be seen without a password.
@@ -32,7 +33,7 @@ A personal project. `README.md` says what it is and how it fits together; read i
 Every change gets its own worktree: see the `worktree-per-change` skill. A new one has no `private/`, `store/` or
 `site/data/`, so, with `<main>` for the main checkout:
 
-- In `site/`: `npm ci`, and copy `<main>/site/data/*.json` into `site/data/` (`<main>/site/public/previews/` too, if there).
+- In `site/`: `npm ci`, and copy `<main>/site/data/*.json` into `site/data/` (`<main>/site/previews/` too, if there).
 - To see the page, on a port of its own, without copying the key or the photographs:
   `LANDING_KEY="$(cat <main>/private/key)" STORE=https://landing-store.vercel.app PORT=89xx node dev.mjs`
 - Never link (junction or symlink) `private/` or `store/` into a worktree: removing the worktree could take the key with it.

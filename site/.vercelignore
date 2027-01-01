@@ -1,5 +1,6 @@
 test
 tools
+previews
 dev.mjs
 node_modules
 .env*

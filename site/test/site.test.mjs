@@ -6,7 +6,8 @@ import { choose, odds, several, SHAPES } from "../lib/choose.mjs";
 import { deliver } from "../lib/deliver.mjs";
 import { open, seal } from "../lib/keys.mjs";
 import { lattice, mark } from "../lib/mark.mjs";
-import { page } from "../lib/page.mjs";
+import { address, page, tall } from "../lib/page.mjs";
+import { differ, fitting } from "../lib/previews.mjs";
 import { plan, TILE } from "../lib/shuffle.mjs";
 import { greet } from "../lib/from.mjs";
 import { begin, LASTS, resume } from "../lib/view.mjs";
@@ -82,14 +83,48 @@ test("only this page and the two named may ask", () => {
 
 test("a demo goes under its site, and is no link until it is listed", () => {
   const items = (sites) => page({ photo: { field: "#000", ink: "#fff", accent: "#f00", w: 3, h: 2 }, sites }).match(/<li>.*?<\/li>/gs);
-  const [cs2, films, photos, ...more] = items(["cs2", "demo.films", "films", "photos"]);
+  const [cs2, films, photo, ...more] = items(["cs2", "demo.films", "films", "photo"]);
   assert.equal(more.length, 0);
   assert.doesNotMatch(cs2, /demo/);
   assert.match(films, /href="https:\/\/films\.chrisj\.uk\/".*href="https:\/\/demo\.films\.chrisj\.uk\/"/s);
-  assert.match(photos, /href="https:\/\/photos\.chrisj\.uk\/".*aria-disabled="true"/s);
-  assert.doesNotMatch(photos, /href="[^"]*demo\.photos/);
-  assert.match(items(["photos", "demo.photos"])[0], /href="https:\/\/demo\.photos\.chrisj\.uk\/"/);
+  assert.match(photo, /href="https:\/\/photo\.chrisj\.uk\/".*aria-disabled="true"/s);
+  assert.doesNotMatch(photo, /href="[^"]*demo\.photo/);
+  assert.match(items(["photo", "demo.photo"])[0], /href="https:\/\/demo\.photo\.chrisj\.uk\/"/);
   assert.match(items(["demo.films"])[0], /href="https:\/\/demo\.films\.chrisj\.uk\/"/); // its site gone, it is still listed
+});
+
+test("a preview takes the photograph's place for its own site, and one with none leaves the photograph", () => {
+  const colours = { field: "#000", ink: "#fff", accent: "#f00" }, previews = { "/portfolio": { "3x2": "a.3x2.1.webp" }, which: { "3x2": "w.3x2.1.webp", "3x4": "u.3x4.1.webp" } };
+  const html = page({ photo: { ...colours, w: 3, h: 4 }, sites: ["/portfolio", "new", "which"], previews, from: "https://p.example", view: "v", seed: randomBytes(32), store: "https://store.example" });
+  const frame = html.match(/<div class="frame".*<\/div>/)[0];
+  assert.deepEqual([...frame.matchAll(/id="(p\d)" data-site="[^"]+" srcset="([^"]+)"/g)].map((m) => m.slice(1)),
+    [["p0", "https://p.example/a.3x2.1.s.webp 2100w, https://p.example/a.3x2.1.webp 3150w"], ["p1", "https://p.example/u.3x4.1.s.webp 1050w, https://p.example/u.3x4.1.webp 1575w"]]);
+  assert.match(html, /a\[href="https:\/\/which\.chrisj\.uk\/"\]:hover\) #p1 /);
+  assert.doesNotMatch(html, /new\.chrisj\.uk\/"\]/);
+  assert.equal(html.match(/<li>/g).length, 3);
+});
+
+test("swiping goes through the websites as they are listed, each demo after its site", () => {
+  const sites = ["/portfolio", "cs2", "demo.films", "films", "which"], previews = Object.fromEntries(sites.map((name) => [name, { "3x2": "a.3x2.1.webp" }]));
+  const html = page({ photo: { field: "#000", ink: "#fff", accent: "#f00", w: 3, h: 2 }, sites, previews, from: "", view: "v", seed: randomBytes(32), store: "" });
+  const order = [...html.matchAll(/data-site="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["/portfolio", "cs2", "films", "demo.films", "which"].map(address));
+  assert.deepEqual(order, [...html.match(/<nav.*<\/nav>/s)[0].matchAll(/href="([^"]+)"/g)].map((m) => m[1]));
+});
+
+test("the preview is the one nearest in shape", () => {
+  const all = { "3x2": 1, "4x3": 2, "3x4": 3, "2x3": 4 };
+  for (const [w, h, shape] of [[2560, 1707, 1], [2560, 1920, 2], [1920, 2560, 3], [1707, 2560, 4], [900, 1800, 4]]) assert.equal(fitting(all, { w, h }), shape);
+  assert.equal(fitting(undefined, { w: 3, h: 2 }), undefined);
+});
+
+test("a picture counts as different only when more of it is than a page changes by itself", async () => {
+  const at = (size) => sharp({ create: { width: 900, height: 600, channels: 3, background: "#123" } })
+    .composite(size ? [{ input: { create: { width: size, height: size, channels: 3, background: "#fff" } }, left: 90, top: 90 }] : []).webp().toBuffer();
+  const plain = await at(0);
+  assert.equal(await differ(plain, plain), 0);
+  assert.equal(await differ(plain, await at(12)), 0);
+  assert.ok(await differ(plain, await at(60)) > 0);
 });
 
 test("a view comes back as it went, and not when changed, forged or old", () => {
@@ -117,4 +152,10 @@ test("every photograph can come up, better moments oftener, and a long burst not
   assert.ok(seen.good > 10 * seen.plain);
   const burst = Object.entries(seen).reduce((n, [k, v]) => n + (k.startsWith("burst") ? v : 0), 0);
   assert.ok(Math.abs(burst / seen.plain - 1) < 0.2);
+});
+
+test("the height of the list counts a demo with its site, and not again", () => {
+  assert.equal(Number(tall(["cs2", "rcr"], 1.5)), 3);
+  assert.equal(Number(tall(["cs2", "demo.films", "films"], 1.5)), Number(tall(["cs2", "films"], 1.5)));
+  assert.ok(Math.abs(tall(["films"], 1.5) - (0.44 + 1.16 * 1.6897)) < 0.001);
 });

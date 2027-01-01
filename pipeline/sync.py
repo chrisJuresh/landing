@@ -69,7 +69,7 @@ def digest(*paths) -> str:
 def code() -> list:
     """What the site and the pipeline are made of, less the photographs."""
     here = library.HERE
-    skip = {"node_modules", ".vercel", "data", "test", "tools"}
+    skip = {"node_modules", ".vercel", "data", "test", "tools", "previews"}
     return sorted(p for folder in ("site", "pipeline") for p in (here / folder).rglob("*")
                   if p.is_file() and p.suffix != ".pyc" and not p.name.startswith(".env") and not skip & set(p.relative_to(here).parts))
 

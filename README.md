@@ -15,7 +15,8 @@ pets and anything private.
 | `site/` | The page and its two functions, on Vercel. |
 | `store/` | One encrypted file for each photograph, on a second Vercel project. Not in git. |
 | `private/` | The key, the models, what the checks found. Not in git, and not anywhere else. |
-| `site/sites.json` | The websites listed. A demo is shown under its site, and demo.photos in grey until it is added here. |
+| `site/sites.json` | The websites listed. A demo is shown under its site, and demo.photo in grey until it is added here. |
+| `site/previews/` | A picture of each website in the four shapes photographs come in, large enough for a 4K screen and in a smaller copy for the others, to take the photograph's place while its name is pointed at. Not in git. GitHub takes them every hour and, when one looks different, publishes them at chrisjuresh.github.io/landing, where the page finds them (`.github/workflows/previews.yml`). `npm run previews` in `site/` takes them here, and `npm run previews cs2` takes one. `SHOWN` in `site/tools/previews.mjs` says what stands for a website whose first page is not it: the photos app's is the picture the portfolio is showing, which the portfolio's own workflow films. |
 | `site/vercel.json` | What is served where. This project has chrisj.uk, and passes every address that is not its own on to the [portfolio](https://github.com/chrisJuresh/portfolio), which is how chrisj.uk/portfolio is still there. |
 | `commitments.txt` | A salted hash of every original, published to prove a date. |
 
@@ -46,7 +47,7 @@ one photograph from it. The score is the app's "Your Instagram" with "Profession
 A picture on a screen can always be photographed, so nothing here claims to stop a copy. It makes
 one a nuisance to take, and makes it say where it came from.
 
-**A nuisance to take.** There is no image file at any address. The server makes each copy for one
+**A nuisance to take.** There is no image file of one at any address, but for the small ones to be seen in the previews of the portfolio and the photos app. The server makes each copy for one
 page load, at the size of that screen and no larger, cuts it into 64-pixel tiles, shuffles, mirrors
 and inverts them, and encrypts the result. The page puts it together on a canvas in a closed shadow
 root. A pixel from another origin is drawn on it first, so the browser itself refuses to let scripts
