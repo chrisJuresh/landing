@@ -1,0 +1,107 @@
+"""Makes what the site needs of every photograph that came through the gate, and drops what no longer does.
+
+`store/s/<id>` is each one marked, encoded and encrypted; `site/data/photos.json` lists them. An id is
+an HMAC of the original's hash, so it says nothing about the photograph and nobody can guess one.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+import colour
+import gate
+import library
+import trace
+
+STORE, LIST = library.HERE / "store", library.HERE / "site/data/photos.json"
+PROOF, MADE = library.HERE / "commitments.txt", library.PRIVATE / "made.json"
+GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
+WORKERS = 5
+
+
+def name(sha: str, key: bytes) -> str:
+    return hmac.new(trace.derive(key, "name"), sha.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def commitment(sha: str, key: bytes) -> str:
+    """The hash of a secret salt and the original's own hash: published now, opened only to prove a date."""
+    return hashlib.sha256(trace.derive(key, "salt", sha) + bytes.fromhex(sha)).hexdigest()
+
+
+def one(photo: library.Photo) -> dict | None:
+    import torch
+
+    import pictures
+
+    torch.set_num_threads(1)
+    key = trace.master()
+    try:
+        whole = pictures.original(photo)
+    except Exception as error:  # a damaged file or a profile that does not fit: that one stays out and the rest go on
+        print(photo.sha[:12], repr(error), flush=True)
+        return None
+    photo_id, nonce = name(photo.sha, key), os.urandom(12)
+    sealed = nonce + AESGCM(trace.derive(key, "photo", photo_id)).encrypt(nonce, pictures.stored(whole), None)
+    to = STORE / "s" / photo_id
+    part = to.with_suffix(".part")
+    part.write_bytes(sealed)
+    part.replace(to)
+    h, w = whole.shape[:2]
+    return {"id": photo_id, "w": w, "h": h}
+
+
+def held() -> set[str]:
+    return set(json.loads(MADE.read_text())) if MADE.exists() else set()
+
+
+def build(photos: list[library.Photo], *, make: bool = True) -> tuple[int, int]:
+    """Returns how many were made and how many were dropped. `make` is whether the originals are there."""
+    key = trace.master()
+    (STORE / "s").mkdir(parents=True, exist_ok=True)
+    (STORE / "t.gif").write_bytes(GIF)
+    (STORE / "vercel.json").write_bytes((library.HERE / "pipeline/store.vercel.json").read_bytes())
+    made: dict[str, dict] = json.loads(MADE.read_text()) if MADE.exists() else {}
+    there = {p.name for p in (STORE / "s").iterdir()}
+    todo = [p for p in photos if p.sha not in made or made[p.sha]["id"] not in there] if make else []
+    began, done = time.time(), 0
+    if todo:
+        with ProcessPoolExecutor(min(WORKERS, len(todo))) as pool:
+            for photo, info in zip(todo, pool.map(one, todo)):
+                if info:
+                    made[photo.sha] = info
+                    done += 1
+                if done % 50 == 1:
+                    _write(MADE, json.dumps(made))
+                    print(f"made {done} of {len(todo)}, {done / (time.time() - began):.1f}/s", flush=True)
+    for photo in photos:  # the colours by themselves, so that a new idea of them needs no new pictures
+        if photo.sha in made and made[photo.sha].get("scheme") != colour.VERSION and photo.preview.exists():
+            made[photo.sha] |= colour.scheme(gate.read(photo.preview)[:, :, ::-1]) | {"scheme": colour.VERSION}
+    wanted = {p.sha for p in photos}
+    made = {sha: info for sha, info in made.items() if sha in wanted}
+    keep, dropped = {info["id"] for info in made.values()}, 0
+    for path in (STORE / "s").iterdir():
+        if path.name not in keep:
+            path.unlink()
+            dropped += 1
+    _write(MADE, json.dumps(made))
+    moments = {moment: n for n, moment in enumerate(dict.fromkeys(p.moment for p in photos))}
+    _write(LIST, json.dumps([{k: v for k, v in made[p.sha].items() if k != "scheme"} | {"moment": moments[p.moment], "score": round(p.score, 3)} for p in photos if "field" in made.get(p.sha, {})], separators=(",", ":")))
+    # Never taken out of the list: that one was here is still true after it is gone.
+    said = set(PROOF.read_text().split()) if PROOF.exists() else set()
+    _write(PROOF, "\n".join(sorted(said | {commitment(sha, key) for sha in made})) + "\n")
+    return done, dropped
+
+
+def _write(to: Path, text: str) -> None:
+    to.parent.mkdir(parents=True, exist_ok=True)
+    part = to.with_suffix(".part")
+    part.write_text(text, encoding="utf8", newline="\n")
+    part.replace(to)

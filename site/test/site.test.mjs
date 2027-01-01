@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import test from "node:test";
+import sharp from "sharp";
+import { choose, odds } from "../lib/choose.mjs";
+import { deliver } from "../lib/deliver.mjs";
+import { open, seal } from "../lib/keys.mjs";
+import { lattice } from "../lib/mark.mjs";
+import { plan, TILE } from "../lib/shuffle.mjs";
+import { begin, LASTS, resume } from "../lib/view.mjs";
+
+const master = randomBytes(32), id = "a".repeat(32);
+
+async function made(w, h) { // not a photograph: slopes, with some detail
+  const rgb = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = (y * w + x) * 3;
+    rgb[p] = (x * 255) / w; rgb[p + 1] = (y * 255) / h; rgb[p + 2] = 128 + 60 * Math.sin(x / 9) * Math.sin(y / 7);
+  }
+  return sharp(rgb, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer();
+}
+const pixels = (bytes) => sharp(bytes).raw().toBuffer({ resolveWithObject: true });
+
+for (const [w, h, width] of [[900, 600, 700], [600, 901, 333], [640, 512, 640]])
+  test(`${w}×${h} at ${width} goes back together as it was`, async () => {
+    const stored = await made(w, h), seed = randomBytes(32), about = { master, id, second: 12345, width };
+    const whole = await deliver(stored, { ...about, seed: null }), mixed = await deliver(stored, { ...about, seed });
+    const a = await pixels(whole.bytes), b = await pixels(mixed.bytes), [W, H] = [mixed.width, mixed.height];
+    const across = Math.ceil(W / TILE), { place, turn } = plan(seed, across * Math.ceil(H / TILE));
+    let off = 0, straight = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const tile = Math.floor(y / TILE) * across + Math.floor(x / TILE), to = place[tile];
+      const tx = turn[tile] & 1 ? TILE - 1 - (x % TILE) : x % TILE, ty = turn[tile] & 2 ? TILE - 1 - (y % TILE) : y % TILE;
+      const p = ((Math.floor(to / across) * TILE + ty) * b.info.width + (to % across) * TILE + tx) * 3, q = (y * W + x) * 3;
+      off += Math.abs((turn[tile] & 4 ? 255 - b.data[p] : b.data[p]) - a.data[q]);
+      straight += Math.abs(b.data[(y * b.info.width + x) * 3] - a.data[q]);
+    }
+    assert.ok(off / (W * H) < 1.2, `${off / (W * H)} levels off`);
+    assert.ok(straight / (W * H) > 30, "it was not scrambled");
+  });
+
+test("two loads differ in their pattern and one load does not", () => {
+  const at = (second) => lattice(master, id, 1600, 1067, second).points;
+  assert.deepEqual(at(5), at(5));
+  const other = at(6);
+  assert.ok(at(5).reduce((n, v, i) => n + (v !== other[i]), 0) > 1000);
+});
+
+test("a view comes back as it went, and not when changed, forged or old", () => {
+  const { view, seed } = begin(master, id);
+  assert.equal(resume(master, view).id, id);
+  assert.deepEqual(resume(master, view).seed, seed);
+  assert.equal(resume(master, view).stale, false);
+  assert.equal(resume(master, view, Date.now() + (LASTS + 5) * 1000).stale, true);
+  assert.equal(resume(master, view.slice(0, -2) + (view.endsWith("AA") ? "BB" : "AA")), null);
+  assert.equal(resume(randomBytes(32), view), null);
+  for (const bad of [undefined, 5, "", "x".repeat(500), {}]) assert.equal(resume(master, bad), null);
+});
+
+test("what is sealed opens with its own key alone", () => {
+  const key = randomBytes(32), text = Buffer.from("a photograph");
+  assert.deepEqual(open(key, seal(key, text)), text);
+  assert.throws(() => open(randomBytes(32), seal(key, text)));
+});
+
+test("every photograph can come up, better moments oftener, and a long burst not oftener for its length", () => {
+  const photos = [{ id: "good", moment: 0, score: 3 }, { id: "plain", moment: 1, score: 0 }, ...Array.from({ length: 40 }, (_, i) => ({ id: `burst${i}`, moment: 2, score: 0 }))];
+  const seen = {}, moments = odds(photos);
+  for (let i = 0; i < 60000; i++) { const p = choose(moments); seen[p.id] = (seen[p.id] ?? 0) + 1; }
+  assert.equal(Object.keys(seen).length, photos.length);
+  assert.ok(seen.good > 10 * seen.plain);
+  const burst = Object.entries(seen).reduce((n, [k, v]) => n + (k.startsWith("burst") ? v : 0), 0);
+  assert.ok(Math.abs(burst / seen.plain - 1) < 0.2);
+});

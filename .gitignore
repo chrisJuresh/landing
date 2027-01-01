@@ -1,0 +1,13 @@
+# Photographs, keys and anything made from them never go in git.
+private/
+site/data/
+store/
+node_modules/
+.vercel/
+__pycache__/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.avif
+.env*

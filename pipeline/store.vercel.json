@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "x-robots-tag", "value": "noindex, nofollow" },
+      { "key": "x-content-type-options", "value": "nosniff" },
+      { "key": "cross-origin-resource-policy", "value": "cross-origin" }
+    ] }
+  ]
+}

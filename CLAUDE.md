@@ -1,0 +1,27 @@
+# landing
+
+A personal project. `README.md` says what it is and how it fits together; read it first.
+
+## Rules
+
+1. No photograph, key, or picture made from a photograph in git, a PR, an artifact or a log. `private/`, `store/` and
+   `site/data/` are ignored, and stay so.
+2. The photos app (`C:\Users\Chris\Documents\photos`) and its databases are read, never written. Its `CLAUDE.md` holds
+   for whatever is done with its photographs, except its hard rule 8: the owner decided that what comes through the
+   checks here may be seen without a password.
+3. Every photograph in the gallery is eligible, and only automatic checks turn one down. No agent or person picks or
+   approves them. Looking at a sample, to measure the checks, is fine.
+4. A check may be made stricter freely. Before making one looser, run `pipeline/measure.py` and look at a sample.
+5. `site/lib/mark.mjs` and `pipeline/trace.py` have to agree bit for bit, and copies already taken were made with
+   the patterns as they are. A change to the lattice, the code, or how a key is derived makes those unreadable:
+   keep the old reading beside the new one.
+6. Never replace `private/key`. It opens every stored photograph and proves every copy.
+7. Nothing may cost money. Vercel's 10 GB of deployments is shared with the owner's other projects, so `sync.py`
+   removes the deployments it supersedes.
+
+## Checking a change
+
+- `cd site && npm test` for the site.
+- `pipeline/attack.py` for the marks: every proof should outlive every attack README says it does.
+- `pipeline/measure.py` for the checks: what share of photographs known to have people or pets would get by.
+- Look at the page itself, on real photographs, wide and at a phone's size.

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "regions": ["lhr1"],
+  "functions": {
+    "api/index.js": { "memory": 1024, "maxDuration": 10, "includeFiles": "{data/photos.json,sites.json}" },
+    "api/photo.js": { "memory": 2048, "maxDuration": 20, "includeFiles": "{data/photos.json,sites.json}" }
+  },
+  "rewrites": [{ "source": "/", "destination": "/api/index" }],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "x-robots-tag", "value": "noimageindex, noai, noimageai" },
+      { "key": "tdm-reservation", "value": "1" },
+      { "key": "x-content-type-options", "value": "nosniff" },
+      { "key": "referrer-policy", "value": "same-origin" },
+      { "key": "permissions-policy", "value": "camera=(), microphone=(), geolocation=(), display-capture=()" },
+      { "key": "cross-origin-opener-policy", "value": "same-origin" }
+    ] },
+    { "source": "/names.woff2", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}

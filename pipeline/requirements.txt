@@ -1,0 +1,12 @@
+timm
+einops
+pycocotools
+pytorch-msssim
+lpips
+tensorboard
+open_clip_torch
+transformers
+sentencepiece
+omegaconf
+av
+cryptography
