@@ -98,6 +98,13 @@ the second. Averaging also wears out the load pattern by itself. Generating the 
 diffusion model has not been tried and may well remove all three, along with some of the photograph.
 What is left then is the original, at full size and with its commitment dated by this repository.
 
+## The photos app's sign-in page
+
+`/api/views` gives photo.chrisj.uk and gallery.chrisj.uk, and no other site, up to six photographs of
+one shape for their sign-in page, which then asks `/api/photo` for each. `ui/src/login/photos.js` in the
+photos project puts them together as the page here does, so a change to either answer, to `x-size`, to
+`lib/shuffle.mjs` or to how a picture is sealed has to be made there too, or that page shows none.
+
 ## Working on it
 
 ```
