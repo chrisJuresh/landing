@@ -43,7 +43,7 @@ async function portfolioClip() {
   for (const [shape, [w, h]] of Object.entries(WINDOWS)) {
     const from = sharp(w > h ? wide : upright), { width, height } = await from.metadata();
     const top = Math.round(width * (w > h ? 0.03 : 0.13)); // both leave room there for a window's title
-    made[shape] = await encode(from.extract({ left: 0, top, width, height: height - top }).resize(Math.round((TALL * w) / h), TALL, { fit: "cover", position: "top" }));
+    made[shape] = await encode(from.extract({ left: 0, top, width, height: height - top }).resize(Math.round((TALL * w) / h), TALL, { fit: "cover", position: "left top" }));
   }
   return made;
 }
