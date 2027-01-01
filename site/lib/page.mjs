@@ -42,7 +42,6 @@ export const page = ({ photo, sites, previews = {}, from, view, seed, nonce, sto
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${HOST}</title>
-<meta name="description" content="Everything on ${HOST}, beside a photograph by Chris Juresh.">
 <meta name="theme-color" content="${photo.field}">
 <link rel="preload" href="/names.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="${photo.field}" d="M0 0h16v16H0z"/><circle cx="8" cy="8" r="3" fill="${photo.accent}"/></svg>`)}">
