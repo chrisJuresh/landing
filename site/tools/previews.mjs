@@ -26,7 +26,7 @@ const SHOWN = {
     css: ".topstrip { display: none !important; } .sidebar { top: 0 !important; height: 100vh !important; } .results-bar { top: 0 !important; }" },
   rcr: { press: "Explore the demo", until: "/protected/" }, // its tasks, where the demo begins
   photo: { pictures: portfolioClip },
-  which: { html: privately("Private archive") },
+  which: { html: privately("Private\narchive") },
 };
 
 // The same picture of the photos app as the portfolio is showing now, which has one for a phone's shape as well.
@@ -48,28 +48,14 @@ async function portfolioClip() {
   return made;
 }
 
-// The front of an archive box: cloth, the edge of its lid, a label in its holder and the hole to pull it out by.
+// Nothing but the words, set as large as a cover's.
 function privately(words) {
   const font = readFileSync(here("public/names.woff2")).toString("base64");
   return `<!doctype html><style>
 @font-face { font-family: Names; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 400 600; font-stretch: 75% 125%; }
-* { box-sizing: border-box; margin: 0; }
-body { height: 100vh; overflow: hidden; background: #33443f; }
-svg, .light, .lid { position: absolute; inset: 0; width: 100%; height: 100%; }
-.light { background: radial-gradient(120% 90% at 32% 8%, #fff3 0%, #fff0 55%), linear-gradient(#0000 55%, #0007); }
-.lid { height: 17vh; border-bottom: 1px solid #0009; box-shadow: 0 1px 0 #ffffff1c, 0 10px 22px -4px #0009; background: linear-gradient(#ffffff12, #ffffff05); }
-.holder { position: absolute; left: 50%; top: 43vh; translate: -50% -50%; width: 470px; height: 218px; padding: 11px; border-radius: 7px;
-  background: linear-gradient(160deg, #d9c08a, #8d713c 38%, #cdb27a 60%, #7b6130); box-shadow: 0 1px 0 #fff6 inset, 0 -1px 0 #0006 inset, 0 2px 3px #0009, 0 14px 26px -6px #000a; }
-.card { height: 100%; display: grid; place-content: center; border-radius: 2px; background: linear-gradient(178deg, #e4dac4, #f3ecdc 22%, #efe6d3); box-shadow: 0 3px 7px #0009 inset, 0 0 0 1px #0005; position: relative; }
-.card::before { content: ""; position: absolute; inset: 15px; border: 1px solid #7d2f2a; outline: 1px solid #7d2f2a66; outline-offset: -5px; }
-p { font: 500 46px/1 Names; font-stretch: 92%; color: #2b2622; white-space: nowrap; }
-.pull { position: absolute; left: 50%; top: 77vh; translate: -50% -50%; width: 92px; height: 92px; border-radius: 50%; padding: 10px; background: linear-gradient(160deg, #d9c08a, #7f6534 45%, #c9ae76); box-shadow: 0 1px 0 #fff6 inset, 0 2px 3px #0009, 0 10px 18px -4px #000a; }
-.pull i { display: block; height: 100%; border-radius: 50%; background: radial-gradient(circle at 50% 75%, #1a211f, #070a09 70%); box-shadow: 0 5px 9px #000 inset; }
-</style>
-<svg><filter id="cloth" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".018 .55" numOctaves="2" seed="3" result="a"/><feTurbulence type="fractalNoise" baseFrequency=".55 .018" numOctaves="2" seed="8" result="b"/>
-<feComposite in="a" in2="b" operator="arithmetic" k2=".5" k3=".5"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  1.5 1.5 0 0 -1.15" result="n"/><feFlood flood-color="#0c1412"/><feComposite in2="n" operator="in"/></filter>
-<rect width="100%" height="100%" filter="url(#cloth)" opacity=".75"/></svg>
-<div class="light"></div><div class="lid"></div><div class="holder"><div class="card"><p>${words}</p></div></div><div class="pull"><i></i></div>`;
+body { box-sizing: border-box; margin: 0; height: 100vh; padding: 7.5vmin; display: grid; align-content: end; background: #efebe2; color: #1d1c1a; }
+p { margin: 0 0 0 -.04em; font: 500 17vmin/.92 Names; letter-spacing: -.035em; white-space: pre-line; }
+</style><p>${words}</p>`;
 }
 
 async function chrome(profile) {
