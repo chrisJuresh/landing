@@ -1,6 +1,7 @@
 import { plan, TILE } from "./shuffle.mjs";
 import { client } from "./client.mjs";
 import { fitting, widths } from "./previews.mjs";
+import { room } from "./room.mjs";
 import { swipe } from "./swipe.mjs";
 
 const HOST = "chrisj.uk";
@@ -75,9 +76,11 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) { main:has(nav:hover) .preview { display: block; visibility: hidden; } }
 ${shown.map(swap).join("\n")}
 @media (max-aspect-ratio: 1/1) {
-  :root { --gap: calc(var(--edge) * 1.2); --size: min(34px, 5.2vw, 43svh / ${tall(sites, 1.35)}); }
+  :root { --gap: calc(var(--edge) * 1.2); --high: calc(100svh - var(--under, 0px)); --size: min(34px, 5.2vw, var(--high) * .43 / ${tall(sites, 1.35)});
+    --list: calc(var(--size) * ${tall(sites, 1.35)}); }
+  body { min-height: var(--high); }
   main { grid-template-columns: auto; row-gap: var(--gap); line-height: 1.35; }
-  .frame { order: -1; justify-self: center; width: min(100vw - var(--edge) * 2, (100svh - var(--edge) * 2 - var(--gap) - var(--size) * ${tall(sites, 1.35)}) * var(--ratio)); }
+  .frame { order: -1; justify-self: center; width: min(100vw - var(--edge) * 2, (var(--high) - var(--edge) * 2 - var(--gap) - var(--list) * var(--type, 1)) * var(--ratio)); }
   nav { justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) { #photo, a span { transition: none; } }
@@ -89,6 +92,7 @@ ${shown.map(swap).join("\n")}
 <nav aria-label="Sites"><ul>
 ${list(sites)}
 </ul></nav>
+<script nonce="${nonce}">(${room})();</script>
 ${view ? `<div class="frame" role="img" aria-label="A photograph by Chris Juresh"><div id="photo"></div><div class="cover"></div>${shown.map(preview(photo, from)).join("")}</div>` : ""}
 </main>
 ${view ? `<script nonce="${nonce}">
