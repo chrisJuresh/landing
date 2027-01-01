@@ -37,6 +37,7 @@ import library
 
 torch.set_num_threads(2)  # the graphics card does the work
 ON = "cuda"  # `on` changes it
+SURER = 1.25  # what the processor finds counts for this much more: near a cut it came out up to 0.22 apart from the card
 
 CUT = {"whole": 0.12, "second": 0.12, "things": 0.3, "sense": 1.0, "tiles": 0.12}
 KEEP = 0.05
@@ -75,7 +76,7 @@ HOW = {stage: hashlib.sha256(repr(what).encode()).hexdigest()[:12] for stage, wh
 
 
 def on(device: str) -> None:
-    """Looks with the graphics card, "cuda", or without it, "cpu": the same networks and cuts, only slower."""
+    """Looks with the graphics card, "cuda", or without it, "cpu": the same networks, slower and a little stricter."""
     global ON
     ON = device
     torch.set_num_threads(2 if device == "cuda" else 6)
@@ -247,7 +248,7 @@ def run(stage: str, photos: list[library.Photo], conn: sqlite3.Connection) -> No
             else:
                 continue
             conn.execute("INSERT OR REPLACE INTO look VALUES (?, ?, ?, ?, ?)",
-                         (photo.sha, stage, max((s for _, s in found), default=0), json.dumps(found), HOW[stage]))
+                         (photo.sha, stage, max((s for _, s in found), default=0) * (1 if ON == "cuda" else SURER), json.dumps(found), HOW[stage]))
             if n % 20 == 0:
                 conn.commit()
             if n % 200 == 0:
