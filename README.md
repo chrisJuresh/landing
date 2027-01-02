@@ -5,9 +5,10 @@ and the page takes its colours from it. Point at a name and that website appears
 
 **[chrisj.uk](https://chrisj.uk)**
 
-![The front page with cs2.chrisj.uk pointed at. Ten website addresses are listed on the left, and a preview of the Counter-Strike guide, with its 3D map, fills the frame where a photograph usually is](docs/images/preview.webp)
+![The front page. Ten website addresses are listed on a deep purple background, beside a photograph of the Shard at sunset with a plane crossing the sky. The purple comes from the sky in the photograph](docs/images/front.webp)
 
-*The frame normally holds a photograph. I keep those out of this repository, for the reasons below.*
+*One of 877 it might have been. Marks hidden in this very picture, read back with my key, say the page was opened at
+18:40:36 on 2 January 2027.*
 
 I wanted one page that shows my photography and my projects at once, and looks after itself. Nobody picks the
 photographs, and nobody takes the pictures of the websites.
@@ -77,6 +78,8 @@ original. I have it at full size, and [commitments.txt](commitments.txt) holds a
 nothing away, and if I ever need to, I can show that an original matches a line published here on a known date.
 
 ## Websites that photograph themselves
+
+![The same page with cs2.chrisj.uk pointed at. A preview of the Counter-Strike guide, with its 3D map, fills the frame where the photograph was](docs/images/preview.webp)
 
 The previews have to look like the websites do now, and I change those most days. So a GitHub Actions job, scheduled
 every hour, opens each of the ten in Chrome and takes its picture in the four shapes my photographs come in. Whichever

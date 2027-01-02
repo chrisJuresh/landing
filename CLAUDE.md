@@ -6,8 +6,9 @@ marks survive; read them first.
 ## Rules
 
 1. No photograph, key, or picture made from a photograph in git, a PR, an artifact or a log. `private/`, `store/` and
-   `site/data/` are ignored, and stay so. The one exception is the owner's choice: the previews of the websites, which
-   GitHub publishes. A photograph seen in one has to carry the marks already, from the website it is on.
+   `site/data/` are ignored, and stay so. The exceptions are the owner's choice: the previews of the websites, which
+   GitHub publishes, and the README's picture of the front page (`docs/images/front.webp`). A photograph seen in either
+   has to carry the marks already, from the website it is on.
 2. The photos app (`C:\Users\Chris\Documents\photos`) and its databases are read, never written. Its `CLAUDE.md` holds
    for whatever is done with its photographs, except its hard rule 8: the owner decided that what comes through the
    checks here may be seen without a password.
