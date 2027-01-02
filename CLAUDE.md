@@ -1,6 +1,7 @@
 # landing
 
-A personal project. `README.md` says what it is and how it fits together; read it first.
+A personal project. `README.md` says what it is, `docs/operating.md` how it fits together and `docs/marks.md` what the
+marks survive; read them first.
 
 ## Rules
 
@@ -24,7 +25,7 @@ A personal project. `README.md` says what it is and how it fits together; read i
 ## Checking a change
 
 - `cd site && npm test` for the site.
-- `pipeline/attack.py` for the marks: every proof should outlive every attack README says it does.
+- `pipeline/attack.py` for the marks: every proof should outlive every attack `docs/marks.md` says it does.
 - `pipeline/measure.py` for the checks: what share of photographs known to have people or pets would get by.
 - Look at the page itself, on real photographs, wide and at a phone's size.
 
