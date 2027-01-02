@@ -122,7 +122,7 @@ photograph and the name of the website that is showing lights up.
 
 ## More
 
-- [docs/marks.md](docs/marks.md): the marks, every test, and how to check a picture.
+- [docs/marks.md](docs/marks.md): the marks, what they survive, and how to check a picture.
 - [docs/operating.md](docs/operating.md): what each folder is for, publishing, and setting it up. It doesn't run from a
   fresh clone, because the photographs and the key aren't here.
 

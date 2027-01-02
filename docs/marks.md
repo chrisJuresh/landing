@@ -17,9 +17,9 @@ private/venv/Scripts/python.exe pipeline/check.py found.jpg
 It works on a screenshot, a crop or an edit. Pixel Seal needs nothing but the public model. The two patterns need the
 key and the original, so they can only be read on the owner's computer.
 
-## What is left after each test
+## What they survive
 
-`pipeline/attack.py` does its worst and prints what is left. These are two photographs delivered at 1500 pixels, the
+`pipeline/attack.py` does its worst to a copy and prints what is left. These are the ordinary things, done to two photographs delivered at 1500 pixels, the
 second of them half pure black or white, where there is nothing to hide a mark in. Each cell gives the first and then
 the second.
 
