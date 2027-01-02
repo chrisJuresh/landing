@@ -10,7 +10,7 @@ and the page takes its colours from it. Point at a name and that website appears
 *One of 877 it might have been. Marks hidden in this very picture, read back with my key, say the page was opened at
 18:40:36 on 2 January 2027.*
 
-I wanted one page that shows my photography and my projects at once, and looks after itself. Nobody picks the
+It shows my photography and my projects at once, and it looks after itself. Nobody picks the
 photographs, and nobody takes the pictures of the websites.
 
 ## Photographs nobody picks
